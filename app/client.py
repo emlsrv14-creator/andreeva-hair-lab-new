@@ -301,10 +301,17 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
     }
 
 
+def normalize_client_search_query(value: str) -> str:
+    query = value.strip()
+    if query.startswith("@"):
+        query = query[1:].strip()
+    return query
+
+
 @router.get("/api/admin/clients/search")
 async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(require_admin)):
-    query = q.strip()
-    if len(query) > 100:
+    query = normalize_client_search_query(q)
+    if len(q) > 100:
         raise HTTPException(status_code=422, detail="Search query is too long")
     limit = max(1, min(limit, 50))
     async with await get_connection() as conn:
@@ -312,7 +319,7 @@ async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(req
             await cur.execute(
                 """
                 SELECT c.telegram_id, c.telegram_username, c.first_name, c.last_name,
-                       c.created_at,
+                       c.phone, c.created_at,
                        COALESCE(v.visits_count, 0) AS visits_count,
                        COALESCE(p.total_spent_rub, 0) AS total_spent_rub,
                        v.last_visit_at,
@@ -356,6 +363,7 @@ async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(req
         "username": row["telegram_username"],
         "first_name": row["first_name"],
         "last_name": row["last_name"],
+        "phone": row["phone"],
         "created_at": row["created_at"].isoformat(),
         "visits_count": row["visits_count"],
         "total_spent_rub": row["total_spent_rub"],
