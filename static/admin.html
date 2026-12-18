@@ -529,14 +529,16 @@
         '<small>'+Number(s.visits).toLocaleString("ru-RU")+' посещений · '+Number(s.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</small>'+
         '<small>Средняя цена: '+Number(s.average_listed_price_rub).toLocaleString("ru-RU")+' ₽</small></div>'
       ).join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
-      const trend=data.revenue_trend||[], max=Math.max(1,...trend.map(x=>Number(x.revenue_rub)));
-      $("analytics-trend").innerHTML=trend.length?'<div class="trend-chart">'+trend.map(x=>{
+      const trend=data.cashflow_trend||[];
+      const max=Math.max(1,...trend.flatMap(x=>[Number(x.revenue_rub),Number(x.expenses_rub)]));
+      $("analytics-trend").innerHTML=trend.length?'<div class="cashflow-legend"><span class="cashflow-revenue">Выручка</span><span class="cashflow-expenses">Расходы</span></div><div class="trend-chart">'+trend.map(x=>{
         const date=new Date(x.label);
-        const label=analyticsPeriod==="day"?date.toLocaleTimeString("ru-RU",{hour:"2-digit"}):date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
-        const value=Number(x.revenue_rub);
-        const height=Math.max(2,value/max*100);
-        return '<div class="trend-column" title="'+esc(label+": "+value.toLocaleString("ru-RU")+" ₽")+'" aria-label="'+esc(label+": "+value.toLocaleString("ru-RU")+" ₽")+'"><i style="height:'+height+'%"></i><span>'+esc(label)+'</span></div>';
-      }).join("")+'</div><p class="analytics-chart-note">Наведите или нажмите на столбец, чтобы увидеть выручку за интервал.</p>':'<p class="muted">Оплат за этот период пока нет.</p>';
+        const label=date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
+        const revenue=Number(x.revenue_rub), expenses=Number(x.expenses_rub), profit=Number(x.net_profit_rub);
+        const revenueHeight=Math.max(2,revenue/max*100), expenseHeight=Math.max(2,expenses/max*100);
+        const title=label+" · Выручка: "+revenue.toLocaleString("ru-RU")+" ₽ · Расходы: "+expenses.toLocaleString("ru-RU")+" ₽ · Остаток: "+profit.toLocaleString("ru-RU")+" ₽";
+        return '<div class="trend-column cashflow-column" title="'+esc(title)+'" aria-label="'+esc(title)+'"><div class="cashflow-bars"><i class="cashflow-revenue-bar" style="height:'+revenueHeight+'%"></i><i class="cashflow-expenses-bar" style="height:'+expenseHeight+'%"></i></div><span>'+esc(label)+'</span><small class="'+(profit<0?'negative-profit':'')+'">'+profit.toLocaleString("ru-RU")+' ₽</small></div>';
+      }).join("")+'</div><p class="analytics-chart-note">Столбцы показывают выручку и расходы по дням; подпись — разница между ними. Нажми или наведи на столбец для подробностей.</p>':'<p class="muted">За этот период пока нет оплат и расходов.</p>';
     } catch(e) { $("analytics-range").textContent="Не удалось загрузить статистику"; $("analytics-error").textContent=e.message; }
   }
   document.querySelectorAll("[data-analytics-period]").forEach(button=>button.addEventListener("click",()=>{
