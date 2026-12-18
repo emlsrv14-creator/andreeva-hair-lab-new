@@ -4,15 +4,24 @@
   tg?.expand();
 
   const home = document.getElementById("home-view");
+  const booking = document.getElementById("booking-view");
   const wheel = document.getElementById("wheel-view");
   const cabinet = document.getElementById("cabinet-view");
   const cabinetContent = document.getElementById("cabinet-content");
   const wheelResult = document.getElementById("wheel-result");
   const spinButton = document.getElementById("spin-button");
   const wheelDisc = document.getElementById("wheel-disc");
+  const bookingServices = document.getElementById("booking-services");
+  const bookingDate = document.getElementById("booking-date");
+  const bookingSlots = document.getElementById("booking-slots");
+  const bookingSubmit = document.getElementById("booking-submit");
+  const bookingResult = document.getElementById("booking-result");
   let spinning = false;
   let pendingSpinRequestId = null;
   let wheelRotation = 0;
+  let services = [];
+  let selectedSlotId = null;
+  let bookingBusy = false;
 
   async function api(path, options = {}) {
     const response = await fetch(path, {
@@ -30,9 +39,130 @@
 
   function show(section) {
     home.hidden = section !== "home";
+    booking.hidden = section !== "booking";
     wheel.hidden = section !== "wheel";
     cabinet.hidden = section !== "cabinet";
   }
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function selectedServices() {
+    return [...bookingServices.querySelectorAll("input[name=service]:checked")]
+      .map(input => services.find(service => service.id === Number(input.value))).filter(Boolean);
+  }
+
+  function updateBookingTotal() {
+    const chosen = selectedServices();
+    const total = chosen.reduce((sum, item) => sum + item.price_rub, 0);
+    const duration = chosen.reduce((sum, item) => sum + item.duration_minutes, 0);
+    document.getElementById("booking-total").textContent = chosen.length
+      ? chosen.length + " услуг · " + duration + " мин · ориентировочно " + total.toLocaleString("ru-RU") + " ₽"
+      : "Выберите хотя бы одну услугу";
+    selectedSlotId = null;
+    bookingSubmit.disabled = true;
+    if (bookingDate.value && chosen.length) loadSlots();
+    else bookingSlots.innerHTML = '<p class="muted">Выберите услуги и дату.</p>';
+  }
+
+  async function loadServices() {
+    bookingServices.innerHTML = '<p class="muted">Загружаем услуги…</p>';
+    try {
+      const data = await api("/api/services");
+      services = data.services || [];
+      bookingServices.innerHTML = services.length ? services.map(s =>
+        '<label class="service-choice"><input type="checkbox" name="service" value="' + s.id + '">' +
+        '<span><b>' + esc(s.name) + '</b><small>' + esc(s.description) + '</small></span>' +
+        '<strong>' + Number(s.price_rub).toLocaleString("ru-RU") + ' ₽<small>' + s.duration_minutes + ' мин</small></strong></label>'
+      ).join("") : '<p class="muted">Пока нет доступных услуг. Напишите мастеру.</p>';
+      bookingServices.querySelectorAll("input").forEach(input => input.addEventListener("change", updateBookingTotal));
+      updateBookingTotal();
+    } catch (error) {
+      bookingServices.innerHTML = '<p class="error">' + esc(error.message) + '</p>';
+    }
+  }
+
+  async function loadSlots() {
+    selectedSlotId = null;
+    bookingSubmit.disabled = true;
+    const chosen = selectedServices();
+    if (!chosen.length || !bookingDate.value) return;
+    bookingSlots.innerHTML = '<p class="muted">Ищем свободное время…</p>';
+    const params = new URLSearchParams({ date: bookingDate.value });
+    chosen.forEach(service => params.append("service_ids", service.id));
+    try {
+      const data = await api("/api/booking/slots?" + params.toString());
+      const slots = data.slots || [];
+      bookingSlots.innerHTML = slots.length ? slots.map(slot =>
+        '<button type="button" class="slot-choice" data-slot="' + slot.id + '">' +
+        new Date(slot.starts_at).toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"}) +
+        '</button>'
+      ).join("") : '<p class="muted">На эту дату нет подходящих свободных окон. Попробуйте другой день.</p>';
+    } catch (error) {
+      bookingSlots.innerHTML = '<p class="error">' + esc(error.message) + '</p>';
+    }
+  }
+
+  async function openBooking() {
+    show("booking");
+    bookingResult.textContent = "";
+    if (!tg?.initData) {
+      bookingResult.textContent = "Откройте приложение через Telegram, чтобы записаться.";
+    }
+    await loadServices();
+    const today = new Date();
+    const localDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
+    bookingDate.min = localDate;
+    if (!bookingDate.value || bookingDate.value < localDate) bookingDate.value = localDate;
+    if (selectedServices().length) await loadSlots();
+  }
+
+  bookingDate.addEventListener("change", loadSlots);
+  bookingSlots.addEventListener("click", event => {
+    const button = event.target.closest("[data-slot]");
+    if (!button) return;
+    bookingSlots.querySelectorAll(".slot-choice").forEach(item => item.classList.remove("selected"));
+    button.classList.add("selected");
+    selectedSlotId = Number(button.dataset.slot);
+    bookingSubmit.disabled = false;
+  });
+
+  bookingSubmit.addEventListener("click", async () => {
+    if (bookingBusy || !selectedSlotId || !selectedServices().length) return;
+    if (!tg?.initData) {
+      bookingResult.textContent = "Откройте приложение через Telegram.";
+      return;
+    }
+    bookingBusy = true;
+    bookingSubmit.disabled = true;
+    bookingSubmit.textContent = "Создаём запись…";
+    try {
+      const data = await api("/api/booking/appointments", {
+        method: "POST",
+        body: JSON.stringify({
+          slot_id: selectedSlotId,
+          service_ids: selectedServices().map(service => service.id),
+          note: document.getElementById("booking-note").value.trim()
+        })
+      });
+      const appointment = data.appointment;
+      bookingResult.innerHTML = '<strong>Запись создана!</strong><br>' +
+        new Date(appointment.starts_at).toLocaleString("ru-RU") +
+        '<br>Статус: ожидает подтверждения мастером.';
+      bookingSubmit.textContent = "Запись создана";
+      bookingSlots.innerHTML = '<p class="booking-success">Время забронировано. Информация появится в личном кабинете.</p>';
+      tg?.HapticFeedback?.notificationOccurred("success");
+    } catch (error) {
+      bookingResult.textContent = error.message || "Не удалось создать запись.";
+      bookingSubmit.disabled = false;
+      tg?.HapticFeedback?.notificationOccurred("error");
+    } finally {
+      bookingBusy = false;
+      if (bookingSubmit.textContent !== "Запись создана") bookingSubmit.textContent = "Подтвердить запись";
+    }
+  });
 
   async function showCabinet() {
     show("cabinet");
@@ -81,12 +211,9 @@
     spinButton.textContent = "Колесо вращается…";
     wheelResult.textContent = "Определяем ваш приз…";
     try {
-      // One UUID is generated per user click. Reusing it for a retry returns the same prize.
       if (!pendingSpinRequestId) pendingSpinRequestId = crypto.randomUUID();
-      const requestId = pendingSpinRequestId;
       const data = await api("/api/wheel/spins", {
-        method: "POST",
-        body: JSON.stringify({ request_id: requestId })
+        method: "POST", body: JSON.stringify({ request_id: pendingSpinRequestId })
       });
       wheelRotation += 1440 + Math.floor(Math.random() * 720);
       wheelDisc.style.transform = "rotate(" + wheelRotation + "deg)";
@@ -107,20 +234,13 @@
     }
   }
 
-  function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, ch =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-  }
-
   document.querySelectorAll("[data-section]").forEach(button => {
     button.addEventListener("click", () => {
       if (button.dataset.section === "cabinet") showCabinet();
       else if (button.dataset.section === "wheel") {
         show("wheel");
         wheelResult.textContent = "Каждый запуск — один розыгрыш";
-      } else {
-        document.getElementById("app-status").textContent = "Форма записи подключается следующим этапом.";
-      }
+      } else openBooking();
       tg?.HapticFeedback?.impactOccurred("light");
     });
   });
