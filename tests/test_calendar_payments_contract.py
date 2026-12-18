@@ -64,6 +64,31 @@ def test_analytics_previous_period_has_equal_duration_and_is_adjacent():
     assert previous_end - previous_start == end - start
 
 
+def test_analytics_service_summary_reports_count_and_average_listed_price():
+    from app.analytics import serialize_service_analytics
+    result = serialize_service_analytics({
+        "name": "Кератин",
+        "procedure_count": 3,
+        "visits": 2,
+        "listed_value_rub": 9000,
+    })
+    assert result["procedure_count"] == 3
+    assert result["visits"] == 2
+    assert result["average_listed_price_rub"] == 3000
+    assert result["listed_value_rub"] == 9000
+
+
+def test_analytics_service_summary_handles_zero_procedures():
+    from app.analytics import serialize_service_analytics
+    result = serialize_service_analytics({
+        "name": "Консультация",
+        "procedure_count": 0,
+        "visits": 0,
+        "listed_value_rub": 0,
+    })
+    assert result["average_listed_price_rub"] == 0
+
+
 def test_analytics_route_is_registered():
     assert any(route.path == "/api/admin/analytics" for route in analytics_router.routes)
 
