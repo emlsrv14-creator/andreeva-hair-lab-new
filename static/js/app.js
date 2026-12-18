@@ -192,8 +192,27 @@
         esc([c.first_name, c.last_name].filter(Boolean).join(" ") || c.username || "Клиент") +
         '</h2><p class="muted">Ваш баланс</p><div class="coin-balance">' +
         data.coin_balance + ' <span>коинов</span></div><p class="muted">1 коин = 1 ₽</p></section>' +
+        '<section class="cabinet-card"><h3>Уведомления и предложения</h3>' +
+        '<label class="marketing-consent"><input type="checkbox" id="marketing-consent" ' +
+        (c.marketing_consent ? 'checked' : '') + '> Хочу получать новости, специальные предложения и акции ANDREEVA HAIR LAB в Telegram.</label>' +
+        '<p class="muted">Согласие можно отключить в любой момент.</p><p id="marketing-consent-status" class="muted"></p></section>' +
         '<section class="cabinet-card"><h3>История коинов</h3>' + history + '</section>' +
         '<section class="cabinet-card"><h3>Мои записи и посещения</h3>' + visits + '</section>';
+      const consentToggle = document.getElementById("marketing-consent");
+      consentToggle?.addEventListener("change", async () => {
+        const status = document.getElementById("marketing-consent-status");
+        consentToggle.disabled = true;
+        status.textContent = "Сохраняем…";
+        try {
+          const result = await api("/api/client/marketing-consent", {
+            method: "POST", body: JSON.stringify({enabled: consentToggle.checked})
+          });
+          status.textContent = result.marketing_consent ? "Согласие на сообщения включено." : "Рассылка отключена.";
+        } catch (error) {
+          consentToggle.checked = !consentToggle.checked;
+          status.textContent = error.message;
+        } finally { consentToggle.disabled = false; }
+      });
     } catch (error) {
       cabinetContent.innerHTML = '<p class="error">' + esc(error.message) +
         '</p><p class="muted">Откройте приложение через Telegram.</p>';
