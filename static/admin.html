@@ -10,46 +10,151 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body class="admin-page">
-  <main class="admin-shell">
-    <p class="eyebrow">ANDREEVA HAIR LAB</p>
-    <h1>Панель администратора</h1>
-    <section class="admin-status">
-      <h2>Ручное управление коинами</h2>
-      <label for="client-id">Telegram ID клиента</label>
-      <input id="client-id" type="number" min="1" placeholder="Например, 123456789">
-      <label for="coin-amount">Количество коинов</label>
-      <input id="coin-amount" type="number" min="-1000000" max="1000000" placeholder="500 или -200">
-      <label for="coin-description">Причина операции</label>
-      <input id="coin-description" type="text" maxlength="500" placeholder="Бонус за участие в колесе">
-      <button id="coin-submit" type="button">Провести операцию</button>
-      <p id="coin-result" role="status"></p>
-      <small>Положительное число — начислить. Отрицательное — списать. Списание проверяет доступный баланс.</small>
-    </section>
-  </main>
-  <script>
-    const tg = window.Telegram?.WebApp;
-    tg?.ready();
-    document.getElementById("coin-submit").addEventListener("click", async () => {
-      const result = document.getElementById("coin-result");
-      const id = Number(document.getElementById("client-id").value);
-      const amount = Number(document.getElementById("coin-amount").value);
-      const description = document.getElementById("coin-description").value.trim();
-      if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(amount) || amount === 0 || !description) {
-        result.textContent = "Проверьте Telegram ID, сумму и причину.";
-        return;
+<main class="admin-shell">
+  <p class="eyebrow">ANDREEVA HAIR LAB</p>
+  <h1>Панель администратора</h1>
+  <section class="admin-status">
+    <h2>Ручное управление коинами</h2>
+    <label for="client-id">Telegram ID клиента</label><input id="client-id" type="number" min="1" placeholder="123456789">
+    <label for="coin-amount">Количество коинов</label><input id="coin-amount" type="number" min="-1000000" max="1000000" placeholder="500 или -200">
+    <label for="coin-description">Причина операции</label><input id="coin-description" type="text" maxlength="500" placeholder="Бонус за участие в колесе">
+    <button id="coin-submit" type="button">Провести операцию</button><p id="coin-result" role="status"></p>
+    <small>Положительное число — начислить. Отрицательное — списать. Списание проверяет баланс.</small>
+  </section>
+
+  <section class="admin-status">
+    <div class="section-heading"><h2>Призы колеса</h2><button id="new-prize" type="button">+ Добавить приз</button></div>
+    <p class="muted">Управляй секторами, шансом выпадения и лимитом побед.</p>
+    <div id="prize-list">Загрузка призов…</div>
+    <p id="prize-result" role="status"></p>
+  </section>
+
+  <section class="admin-status">
+    <div class="section-heading"><h2>История розыгрышей</h2><button id="refresh-spins" type="button">Обновить</button></div>
+    <div id="spin-list">Загрузка истории…</div>
+  </section>
+</main>
+
+<dialog id="prize-dialog">
+  <form method="dialog" id="prize-form">
+    <h2 id="prize-dialog-title">Новый приз</h2>
+    <input type="hidden" id="prize-id">
+    <label for="prize-title">Название</label><input id="prize-title" maxlength="160" required>
+    <label for="prize-description">Описание</label><textarea id="prize-description" maxlength="1000"></textarea>
+    <label for="prize-color">Цвет сектора</label><input id="prize-color" type="color" value="#8edcff">
+    <label for="prize-weight">Вес выпадения (0 — не выпадает)</label><input id="prize-weight" type="number" min="0" max="1000000" step="0.1" value="1" required>
+    <label for="prize-limit">Максимум побед (пусто — без лимита)</label><input id="prize-limit" type="number" min="0" max="1000000">
+    <label for="prize-order">Порядок</label><input id="prize-order" type="number" min="0" max="10000" value="0">
+    <label class="check-line"><input id="prize-active" type="checkbox" checked> Активный приз</label>
+    <div class="dialog-actions"><button id="prize-save" type="button">Сохранить</button><button type="button" id="prize-cancel">Отмена</button></div>
+    <p id="prize-form-error" role="alert"></p>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const tg = window.Telegram?.WebApp;
+  tg?.ready();
+  const $ = id => document.getElementById(id);
+  const dialog = $("prize-dialog");
+  let prizes = [];
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: {
+        "X-Telegram-Init-Data": tg?.initData || "",
+        ...(options.body ? {"Content-Type":"application/json"} : {}),
+        ...(options.headers || {})
       }
-      result.textContent = "Выполняем операцию…";
-      try {
-        const response = await fetch("/api/admin/clients/" + id + "/coins", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": tg?.initData || "" },
-          body: JSON.stringify({ amount, description })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || "Операция не выполнена");
-        result.textContent = (amount > 0 ? "Начислено " : "Списано ") + Math.abs(amount) + " коинов.";
-      } catch (error) { result.textContent = error.message; }
     });
-  </script>
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Ошибка запроса");
+    return data;
+  }
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+  async function loadPrizes() {
+    $("prize-list").textContent = "Загружаем…";
+    try {
+      const data = await api("/api/admin/wheel/prizes");
+      prizes = data.prizes;
+      $("prize-list").innerHTML = prizes.length ? prizes.map(p =>
+        '<article class="prize-row"><span class="prize-swatch" style="background:'+esc(p.color)+'"></span><div class="prize-info"><b>'+esc(p.title)+'</b><small>'+esc(p.description)+'</small><small>Вес: '+p.weight+' · Выпало: '+p.wins_count+(p.max_wins === null ? '' : ' / '+p.max_wins)+'</small><small>'+(p.is_active?'Активен':'Отключён')+'</small></div><div class="prize-actions"><button data-edit="'+p.id+'">Изменить</button><button data-disable="'+p.id+'" '+(!p.is_active?'disabled':'')+'>Отключить</button></div></article>'
+      ).join("") : '<p class="muted">Призы ещё не добавлены.</p>';
+    } catch (e) { $("prize-list").textContent = e.message; }
+  }
+
+  async function loadSpins() {
+    $("spin-list").textContent = "Загружаем…";
+    try {
+      const data = await api("/api/admin/wheel/spins?limit=100");
+      $("spin-list").innerHTML = data.spins.length ? data.spins.map(s =>
+        '<article class="spin-row"><b>'+esc(s.prize)+'</b><span>'+esc([s.client.first_name,s.client.last_name].filter(Boolean).join(" ") || s.client.username || "Клиент")+'</span><small>Telegram ID: '+s.client.telegram_id+' · '+new Date(s.created_at).toLocaleString("ru-RU")+'</small>'+(s.coins_awarded ? '<small class="coin-earned">Начислено '+s.coins_awarded+' коинов</small>' : '')+'</article>'
+      ).join("") : '<p class="muted">Розыгрышей пока нет.</p>';
+    } catch (e) { $("spin-list").textContent = e.message; }
+  }
+
+  function openPrize(prize) {
+    $("prize-dialog-title").textContent = prize ? "Изменить приз" : "Новый приз";
+    $("prize-id").value = prize?.id || "";
+    $("prize-title").value = prize?.title || "";
+    $("prize-description").value = prize?.description || "";
+    $("prize-color").value = prize?.color || "#8edcff";
+    $("prize-weight").value = prize?.weight ?? 1;
+    $("prize-limit").value = prize?.max_wins ?? "";
+    $("prize-order").value = prize?.sort_order ?? 0;
+    $("prize-active").checked = prize?.is_active ?? true;
+    $("prize-form-error").textContent = "";
+    dialog.showModal();
+  }
+
+  $("new-prize").addEventListener("click", () => openPrize(null));
+  $("prize-cancel").addEventListener("click", () => dialog.close());
+  $("prize-list").addEventListener("click", async event => {
+    const edit = event.target.closest("[data-edit]");
+    const disable = event.target.closest("[data-disable]");
+    if (edit) openPrize(prizes.find(p => p.id === Number(edit.dataset.edit)));
+    if (disable && confirm("Отключить этот приз?")) {
+      try { await api("/api/admin/wheel/prizes/"+disable.dataset.disable,{method:"DELETE"}); await loadPrizes(); }
+      catch(e) { $("prize-result").textContent=e.message; }
+    }
+  });
+  $("prize-save").addEventListener("click", async () => {
+    const id = $("prize-id").value;
+    const payload = {
+      title:$("prize-title").value.trim(), description:$("prize-description").value.trim(),
+      color:$("prize-color").value, weight:Number($("prize-weight").value),
+      is_active:$("prize-active").checked,
+      max_wins:$("prize-limit").value === "" ? null : Number($("prize-limit").value),
+      sort_order:Number($("prize-order").value)
+    };
+    try {
+      await api(id ? "/api/admin/wheel/prizes/"+id : "/api/admin/wheel/prizes", {
+        method:id ? "PUT" : "POST", body:JSON.stringify(payload)
+      });
+      dialog.close(); $("prize-result").textContent="Приз сохранён."; await loadPrizes();
+    } catch(e) { $("prize-form-error").textContent=e.message; }
+  });
+
+  $("coin-submit").addEventListener("click", async () => {
+    const result = $("coin-result");
+    const id = Number($("client-id").value);
+    const amount = Number($("coin-amount").value);
+    const description = $("coin-description").value.trim();
+    if (!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(amount)||amount===0||!description) {
+      result.textContent="Проверьте Telegram ID, сумму и причину."; return;
+    }
+    result.textContent="Выполняем операцию…";
+    try {
+      await api("/api/admin/clients/"+id+"/coins",{method:"POST",body:JSON.stringify({amount,description})});
+      result.textContent=(amount>0?"Начислено ":"Списано ")+Math.abs(amount)+" коинов.";
+    } catch(e) { result.textContent=e.message; }
+  });
+  $("refresh-spins").addEventListener("click", loadSpins);
+  loadPrizes(); loadSpins();
+})();
+</script>
 </body>
 </html>
