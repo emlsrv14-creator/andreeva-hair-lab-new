@@ -7,6 +7,7 @@
   const booking = document.getElementById("booking-view");
   const wheel = document.getElementById("wheel-view");
   const cabinet = document.getElementById("cabinet-view");
+  const coinInfo = document.getElementById("coin-info-view");
   const cabinetContent = document.getElementById("cabinet-content");
   const wheelResult = document.getElementById("wheel-result");
   const spinButton = document.getElementById("spin-button");
@@ -43,8 +44,9 @@
     booking.hidden = target !== "booking";
     wheel.hidden = target !== "wheel";
     cabinet.hidden = target !== "cabinet";
+    coinInfo.hidden = target !== "coin-info";
     document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
-      button.classList.toggle("active", button.dataset.section === section);
+      button.classList.toggle("active", button.dataset.section === section || (section === "coin-info" && button.dataset.section === "cabinet"));
     });
     window.scrollTo({top: 0, behavior: "smooth"});
   }
