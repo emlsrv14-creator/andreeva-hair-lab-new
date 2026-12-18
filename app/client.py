@@ -377,12 +377,14 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
             await cur.execute(
                 """
                 SELECT COUNT(*) FILTER (WHERE a.status='completed')::int AS visits_count,
-                       COALESCE(SUM(p.actual_amount_rub) FILTER (WHERE a.status='completed'),0)::int AS total_spent_rub,
+                       COALESCE((SELECT SUM(p.actual_amount_rub)
+                                 FROM appointments paid_a JOIN payments p ON p.appointment_id=paid_a.id
+                                 WHERE paid_a.client_id=%s AND paid_a.status='completed'),0)::int AS total_spent_rub,
                        MAX(a.starts_at) FILTER (WHERE a.status='completed') AS last_visit_at
-                FROM appointments a LEFT JOIN payments p ON p.appointment_id=a.id
+                FROM appointments a
                 WHERE a.client_id=%s
                 """,
-                (client["id"],),
+                (client["id"], client["id"]),
             )
             stats = await cur.fetchone()
             await cur.execute(
