@@ -2,3 +2,26 @@
 .admin-shell { width: min(100%, 900px); margin: 0 auto; }
 .admin-status { margin-top: 28px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .status-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 12px var(--ice); }
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-status h2{margin-top:0}
+.admin-status label{display:block;margin:14px 0 6px;color:var(--muted)}
+.admin-status input,.admin-status textarea,#prize-dialog input:not([type=checkbox]){width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);font:inherit}
+.admin-status button,#prize-dialog button{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);cursor:pointer}
+.admin-status button:disabled{opacity:.4;cursor:not-allowed}
+.prize-row,.spin-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.prize-swatch{width:28px;height:48px;flex:0 0 28px;border-radius:8px;box-shadow:0 0 12px #61cfff55}
+.prize-info{display:grid;gap:4px;flex:1;min-width:0}
+.prize-info small,.spin-row small{color:var(--muted);overflow-wrap:anywhere}
+.prize-actions{display:flex;flex-direction:column;gap:6px}
+.spin-row{display:grid;align-items:start;gap:4px}
+.spin-row span{color:var(--muted)}
+.coin-earned{color:#9eeaff!important;font-weight:700}
+#prize-dialog{width:min(92vw,480px);max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:#0b1c31;color:var(--text);padding:20px}
+#prize-dialog::backdrop{background:#020914bb;backdrop-filter:blur(4px)}
+#prize-dialog label{display:block;margin:12px 0 5px;color:var(--muted)}
+#prize-dialog textarea{width:100%;min-height:75px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);font:inherit}
+#prize-dialog input[type=color]{height:44px;padding:4px}
+#prize-dialog .check-line{display:flex;align-items:center;gap:8px}
+.dialog-actions{display:flex;gap:10px;margin-top:18px}
+#prize-form-error,#prize-result{color:#ffb6c1}
+@media(max-width:520px){.prize-row{align-items:flex-start}.prize-actions button{font-size:12px;padding:8px}.prize-info b{font-size:14px}}
