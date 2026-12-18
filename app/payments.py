@@ -191,12 +191,19 @@ async def redeem_coins(payload: CoinRedeem, auth: dict = Depends(require_telegra
 
                 await cur.execute(
                     """
-                    SELECT e.id, e.amount - COALESCE(SUM(c.amount), 0) AS remaining
+                    SELECT e.id,
+                           e.amount - COALESCE(
+                             (SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                              WHERE c.earn_transaction_id = e.id), 0
+                           ) AS remaining
                     FROM coin_transactions e
-                    LEFT JOIN coin_lot_consumptions c ON c.earn_transaction_id = e.id
-                    WHERE e.client_id = %s AND e.transaction_type = 'earn' AND e.expires_at > now()
-                    GROUP BY e.id
-                    HAVING e.amount - COALESCE(SUM(c.amount), 0) > 0
+                    WHERE e.client_id = %s
+                      AND e.transaction_type = 'earn'
+                      AND e.expires_at > now()
+                      AND e.amount > COALESCE(
+                        (SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                         WHERE c.earn_transaction_id = e.id), 0
+                      )
                     ORDER BY e.expires_at, e.created_at
                     FOR UPDATE OF e
                     """,
