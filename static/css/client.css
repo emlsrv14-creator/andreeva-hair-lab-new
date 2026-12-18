@@ -288,3 +288,7 @@
 .nav-home:before{content:"⌂";}.nav-gift:before{content:"♧";}.nav-booking:before{content:"▦";}.nav-user:before{content:"♙";}
 @media(min-width:600px){.client-page{padding-top:28px}.home-screen{min-height:unset}.home-hero{min-height:300px}.main-actions .action-card{min-height:140px;padding:20px}.bottom-nav{width:min(460px,calc(100% - 24px));left:50%;right:auto;transform:translateX(-50%);}}
 @media(max-width:360px){.client-page{padding-left:10px;padding-right:10px}.main-actions{gap:9px}.main-actions .action-card{min-height:110px;padding:13px 10px}.home-hero{min-height:220px}.home-hero h1{font-size:29px;}}
+
+
+.menu-line-icon{fill:none;stroke:#e5f6ff;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;}
+.nav-icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(125,199,255,.25));}
