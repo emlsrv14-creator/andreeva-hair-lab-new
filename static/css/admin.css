@@ -25,3 +25,29 @@
 .dialog-actions{display:flex;gap:10px;margin-top:18px}
 #prize-form-error,#prize-result{color:#ffb6c1}
 @media(max-width:520px){.prize-row{align-items:flex-start}.prize-actions button{font-size:12px;padding:8px}.prize-info b{font-size:14px}}
+
+.calendar-nav{display:flex;align-items:center;gap:7px}
+.calendar-nav input{max-width:170px;padding:9px}
+.calendar-create{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2)}
+.calendar-create h3{margin:0 0 10px}
+.calendar-create label{display:block;margin:10px 0 5px;color:var(--muted)}
+.calendar-create input,.payment-inline input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+.calendar-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calendar-legend{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0;color:var(--muted);font-size:11px}
+.calendar-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#79cba5;margin-right:6px}
+.calendar-legend span:nth-child(2):before{background:#d7b777}
+.calendar-legend span:nth-child(3):before{background:#8eb8df}
+.calendar-row{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;padding:13px 0;border-top:1px solid var(--line)}
+.calendar-time{display:grid;align-content:start;gap:4px}
+.calendar-time small,.calendar-detail small{color:var(--muted);font-size:11px}
+.calendar-detail{display:grid;gap:4px;min-width:0}
+.calendar-status{font-size:11px;font-weight:700;color:#9bd9b7}
+.calendar-status.pending,.calendar-status.confirmed{color:#e5c987}
+.calendar-status.completed{color:#9bcaff}
+.calendar-status.cancelled,.calendar-status.no_show{color:#e49ba3}
+.calendar-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}
+.payment-inline{display:flex;gap:7px;flex:1;min-width:min(100%,260px)}
+.payment-inline input{min-width:120px}
+.paid-label{color:#9bd9b7;font-weight:700}
+#calendar-result,#slot-result{color:#e8d8b8;font-size:12px}
+@media(max-width:480px){.calendar-row{grid-template-columns:82px minmax(0,1fr)}.calendar-actions{grid-column:1/-1}.payment-inline{width:100%}.calendar-nav input{max-width:135px}}
