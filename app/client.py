@@ -35,7 +35,7 @@ def is_500_rub_coupon(title: str, description: str) -> bool:
 
 @router.get("/api/client/profile")
 async def client_profile(auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT * FROM clients WHERE telegram_id=%s", (auth["telegram_id"],))
             client = await cur.fetchone()
@@ -112,7 +112,7 @@ async def adjust_client_coins(
     payload: AdminCoinAdjustment,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT id FROM clients WHERE telegram_id=%s FOR UPDATE", (telegram_id,))
@@ -201,7 +201,7 @@ async def adjust_client_coins(
 async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_telegram_user)):
     user = auth["user"]
     now = datetime.now(timezone.utc)
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
