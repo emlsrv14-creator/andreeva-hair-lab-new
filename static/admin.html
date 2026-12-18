@@ -332,6 +332,14 @@
         '<div><b>'+s.coins_spent+'</b><small>Всего списано коинов</small></div>'+
         '<div><b>'+s.wheel_spins_count+'</b><small>Всего розыгрышей</small></div></div>'+
         '<p class="muted">Последний визит: '+(s.last_visit_at?new Date(s.last_visit_at).toLocaleString("ru-RU"):"ещё не было")+'</p>'+
+        '<h4>Заметки администратора</h4>'+
+        '<p class="muted">Внутренние заметки видны только администраторам.</p>'+
+        '<textarea id="crm-admin-note-input" rows="3" maxlength="2000" placeholder="Предпочтения, особенности обслуживания, договорённости…"></textarea>'+
+        '<button type="button" class="secondary" data-crm-note-save="'+c.telegram_id+'">Сохранить заметку</button>'+
+        '<p id="crm-admin-note-result" class="muted" role="status"></p>'+
+        '<div id="crm-admin-notes-list">'+(data.admin_notes.length ? data.admin_notes.map(n =>
+          '<article class="crm-history-row"><span>'+esc(n.note)+'</span><small>'+new Date(n.created_at).toLocaleString("ru-RU")+' · Администратор '+n.admin_telegram_id+'</small></article>'
+        ).join("") : '<p class="muted">Заметок пока нет.</p>')+'</div>'+
         '<h4>Популярные процедуры</h4>'+services+
         '<h4>История коинов</h4>'+
         (data.coin_history.length ? data.coin_history.map(x => {
@@ -373,7 +381,23 @@
     const button=event.target.closest("[data-crm-client]");
     if(button) loadClientSummary(button.dataset.crmClient);
   });
-  $("crm-detail").addEventListener("click",event=>{
+  $("crm-detail").addEventListener("click",async event=>{
+    const noteButton=event.target.closest("[data-crm-note-save]");
+    if(noteButton) {
+      const input=$("crm-admin-note-input");
+      const result=$("crm-admin-note-result");
+      const note=input.value.trim();
+      if(!note){result.textContent="Напиши текст заметки.";return;}
+      noteButton.disabled=true;
+      result.textContent="Сохраняем заметку…";
+      try {
+        await api("/api/admin/clients/"+noteButton.dataset.crmNoteSave+"/notes",{
+          method:"POST",body:JSON.stringify({note})
+        });
+        await loadClientSummary(noteButton.dataset.crmNoteSave);
+      } catch(e) {result.textContent=e.message;noteButton.disabled=false;}
+      return;
+    }
     const button=event.target.closest("[data-crm-coins]");
     if(button) {
       $("client-id").value=button.dataset.crmCoins;
