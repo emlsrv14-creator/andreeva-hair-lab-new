@@ -8,6 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from app.admin import router as admin_router
 from app.booking import router as booking_router
 from app.payments import router as payments_router
+from app.services import admin_router as admin_services_router
+from app.services import public_router as services_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -28,6 +30,8 @@ app = FastAPI(
 app.include_router(booking_router)
 app.include_router(admin_router)
 app.include_router(payments_router)
+app.include_router(services_router)
+app.include_router(admin_services_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
