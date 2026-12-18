@@ -130,3 +130,35 @@ def test_money_coupon_analytics_handles_empty_period():
     assert result["money_coupons_issued"] == 0
     assert result["money_coupon_value_rub"] == 0
     assert result["average_money_coupon_rub"] == 0
+
+
+
+def test_expense_payload_requires_positive_amount_and_category():
+    from datetime import date
+    from pydantic import ValidationError
+    from app.analytics import ExpenseCreate
+    payload = ExpenseCreate(
+        amount_rub=25000, category="Аренда",
+        description="Аренда за декабрь", expense_date=date(2026, 12, 1),
+    )
+    assert payload.amount_rub == 25000
+    assert payload.category == "Аренда"
+    try:
+        ExpenseCreate(amount_rub=0, category="Аренда", expense_date=date(2026, 12, 1))
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("Zero-value expense must be rejected")
+
+
+def test_cash_based_net_profit_subtracts_only_recorded_expenses():
+    from app.analytics import calculate_net_profit
+    assert calculate_net_profit(100000, 25000) == 75000
+    assert calculate_net_profit(10000, 15000) == -5000
+    assert calculate_net_profit(0, 0) == 0
+
+
+def test_expense_management_routes_are_registered():
+    paths = {route.path for route in analytics_router.routes}
+    assert "/api/admin/analytics/expenses" in paths
+    assert "/api/admin/analytics/expenses/{expense_id}" in paths
