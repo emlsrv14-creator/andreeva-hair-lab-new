@@ -1,4 +1,5 @@
 import random
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -28,9 +29,14 @@ class AdminCoinAdjustment(BaseModel):
     description: str = Field(min_length=2, max_length=500)
 
 
-def is_500_rub_coupon(title: str, description: str) -> bool:
-    text = f"{title} {description}".lower().replace(" ", "")
-    return "500₽" in text or "500руб" in text or "500р" in text
+MONEY_COUPON_RE = re.compile(r"(?<!\\d)(\\d{1,7})\\s*(?:₽|руб(?:\\.?ля?и?)?|р\\.?)(?![а-яa-z])", re.IGNORECASE)
+
+
+def money_coupon_amount(title: str, description: str) -> int:
+    """Money coupons award coins equal to their face value in RUB."""
+    text = f"{title} {description}".replace("\\u00a0", " ")
+    values = [int(value) for value in MONEY_COUPON_RE.findall(text)]
+    return max(values, default=0)
 
 
 @router.get("/api/client/profile")
@@ -271,9 +277,8 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
                 )
                 spin = await cur.fetchone()
 
-                coins_awarded = 0
-                if is_500_rub_coupon(prize["title"], prize["description"]):
-                    coins_awarded = 500
+                coins_awarded = money_coupon_amount(prize["title"], prize["description"])
+                if coins_awarded > 0
                     expiry = coin_expiry_date(now)
                     await cur.execute(
                         """
@@ -283,7 +288,7 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
                         VALUES (%s, 'earn', %s, %s, %s, %s)
                         """,
                         (client["id"], coins_awarded, coins_awarded, expiry,
-                         "Приз колеса удачи: купон на 500 ₽"),
+                         f"Приз колеса удачи: денежный купон на {coins_awarded} ₽"),
                     )
                 else:
                     expiry = None
