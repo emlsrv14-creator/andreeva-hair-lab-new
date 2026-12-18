@@ -34,6 +34,16 @@
     <div id="spin-list">Загрузка истории…</div>
   </section>
 
+
+  <section class="admin-status crm-panel">
+    <div class="section-heading"><h2>Клиентская база</h2><button id="crm-refresh" type="button">Обновить</button></div>
+    <label for="crm-query">Поиск по имени, username или Telegram ID</label>
+    <input id="crm-query" type="search" maxlength="100" placeholder="Например, @username или 123456789">
+    <button id="crm-search" type="button">Найти клиента</button>
+    <div id="crm-results"><p class="muted">Введите данные для поиска.</p></div>
+    <div id="crm-detail"></div>
+  </section>
+
   <section class="admin-status calendar-panel">
     <div class="section-heading">
       <h2>Календарь записей</h2>
@@ -177,6 +187,72 @@
     } catch(e) { result.textContent=e.message; }
   });
   $("refresh-spins").addEventListener("click", loadSpins);
+  async function searchClients() {
+    const query = $("crm-query").value.trim();
+    $("crm-results").textContent = "Ищем клиентов…";
+    $("crm-detail").innerHTML = "";
+    try {
+      const data = await api("/api/admin/clients/search?q="+encodeURIComponent(query));
+      const clients = data.clients || [];
+      $("crm-results").innerHTML = clients.length ? clients.map(c =>
+        '<button type="button" class="crm-client" data-crm-client="'+c.telegram_id+'">' +
+        '<b>'+esc([c.first_name,c.last_name].filter(Boolean).join(" ") || "Клиент")+'</b>' +
+        '<span>'+(c.username ? '@'+esc(c.username)+' · ' : '')+'Telegram ID: '+c.telegram_id+'</span>' +
+        '<small>Посещений: '+c.visits_count+' · Потрачено: '+Number(c.total_spent_rub).toLocaleString("ru-RU")+' ₽ · Баланс: '+c.coin_balance+' коинов</small>' +
+        '</button>'
+      ).join("") : '<p class="muted">Клиенты не найдены.</p>';
+    } catch(e) { $("crm-results").textContent = e.message; }
+  }
+
+  async function loadClientSummary(telegramId) {
+    $("crm-detail").textContent = "Загружаем историю клиента…";
+    try {
+      const data = await api("/api/admin/clients/"+telegramId+"/summary");
+      const c=data.client, s=data.stats;
+      const name=[c.first_name,c.last_name].filter(Boolean).join(" ") || "Клиент";
+      const services=data.services.length ? data.services.map(x =>
+        '<article class="crm-history-row"><b>'+esc(x.name)+'</b><span>'+x.times+' посещений · '+Number(x.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</span></article>'
+      ).join("") : '<p class="muted">Завершённых процедур пока нет.</p>';
+      const visits=data.appointments.length ? data.appointments.map(x =>
+        '<article class="crm-history-row"><b>Запись №'+x.id+' · '+new Date(x.starts_at).toLocaleString("ru-RU")+'</b>' +
+        '<span>'+esc(x.services.map(v=>v.name).join(", "))+'</span>' +
+        '<small>Статус: '+esc(x.status)+(x.actual_amount_rub!==null?' · Фактически оплачено: '+Number(x.actual_amount_rub).toLocaleString("ru-RU")+' ₽':'')+'</small>' +
+        (x.client_note?'<small>Комментарий клиента: '+esc(x.client_note)+'</small>':'')+
+        '</article>'
+      ).join("") : '<p class="muted">История записей пуста.</p>';
+      $("crm-detail").innerHTML =
+        '<section class="crm-detail-card"><h3>'+esc(name)+'</h3><p>'+(c.username?'@'+esc(c.username)+' · ':'')+'Telegram ID: '+c.telegram_id+'</p>'+
+        '<div class="crm-stats">'+
+        '<div><b>'+s.visits_count+'</b><small>Посещений</small></div>'+
+        '<div><b>'+Number(s.total_spent_rub).toLocaleString("ru-RU")+' ₽</b><small>Потрачено</small></div>'+
+        '<div><b>'+s.coin_balance+'</b><small>Баланс коинов</small></div>'+
+        '<div><b>'+s.coins_earned+'</b><small>Заработано</small></div>'+
+        '<div><b>'+s.coins_spent+'</b><small>Списано</small></div>'+
+        '<div><b>'+s.wheel_spins_count+'</b><small>Розыгрышей</small></div></div>'+
+        '<p class="muted">Последний визит: '+(s.last_visit_at?new Date(s.last_visit_at).toLocaleString("ru-RU"):"ещё не было")+'</p>'+
+        '<h4>Популярные процедуры</h4>'+services+
+        '<h4>История записей и оплат</h4>'+visits+
+        '<button type="button" class="secondary" data-crm-coins="'+c.telegram_id+'">Перейти к начислению / списанию коинов</button>'+
+        '</section>';
+    } catch(e) { $("crm-detail").textContent=e.message; }
+  }
+
+  $("crm-search").addEventListener("click",searchClients);
+  $("crm-refresh").addEventListener("click",searchClients);
+  $("crm-query").addEventListener("keydown",event=>{if(event.key==="Enter")searchClients();});
+  $("crm-results").addEventListener("click",event=>{
+    const button=event.target.closest("[data-crm-client]");
+    if(button) loadClientSummary(button.dataset.crmClient);
+  });
+  $("crm-detail").addEventListener("click",event=>{
+    const button=event.target.closest("[data-crm-coins]");
+    if(button) {
+      $("client-id").value=button.dataset.crmCoins;
+      $("client-id").scrollIntoView({behavior:"smooth",block:"center"});
+      $("coin-amount").focus();
+    }
+  });
+
 
   const monthInput = $("calendar-month");
   const slotDate = $("slot-date");
