@@ -1,3 +1,4 @@
+from pathlib import Path
 from uuid import uuid4
 
 from app.client import WheelSpinRequest, is_500_rub_coupon
