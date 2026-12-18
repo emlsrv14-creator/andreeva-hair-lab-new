@@ -22,6 +22,31 @@
       </nav>
       <p class="status" id="app-status">Приложение готово</p>
     </section>
+    <section id="booking-view" hidden>
+      <button class="action-card section-back" data-back>← Назад</button>
+      <p class="eyebrow">ANDREEVA HAIR LAB</p>
+      <h2>Запись на процедуру</h2>
+      <p class="muted">Выберите услуги, дату и свободное время</p>
+      <div class="booking-card">
+        <h3>1. Услуги</h3>
+        <div id="booking-services"><p class="muted">Загружаем услуги…</p></div>
+        <div class="booking-total" id="booking-total">Выберите хотя бы одну услугу</div>
+      </div>
+      <div class="booking-card">
+        <h3>2. Дата</h3>
+        <input id="booking-date" type="date">
+      </div>
+      <div class="booking-card">
+        <h3>3. Свободное время</h3>
+        <div id="booking-slots" class="booking-slots"><p class="muted">Сначала выберите услуги и дату.</p></div>
+      </div>
+      <div class="booking-card">
+        <h3>Комментарий мастеру</h3>
+        <textarea id="booking-note" maxlength="1000" rows="2" placeholder="Пожелания или важная информация (необязательно)"></textarea>
+        <button class="action-card booking-submit" id="booking-submit" disabled>Подтвердить запись</button>
+        <p id="booking-result" class="status" role="status"></p>
+      </div>
+    </section>
     <section id="wheel-view" hidden>
       <button class="action-card section-back" data-back>← Назад</button>
       <p class="eyebrow">ANDREEVA HAIR LAB</p>
