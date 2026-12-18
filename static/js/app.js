@@ -236,7 +236,29 @@
       });
       wheelRotation += 1440 + Math.floor(Math.random() * 720);
       wheelDisc.style.transform = "rotate(" + wheelRotation + "deg)";
-      await new Promise(resolve => wheelDisc.addEventListener("transitionend", resolve, { once: true }));
+      await new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          wheelDisc.removeEventListener("transitionend", onTransitionEnd);
+          clearTimeout(fallbackTimer);
+          resolve();
+        };
+        const onTransitionEnd = event => {
+          if (event.target === wheelDisc && event.propertyName === "transform") finish();
+        };
+        const fallbackTimer = setTimeout(finish, 5600);
+        wheelDisc.addEventListener("transitionend", onTransitionEnd);
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          wheelDisc.style.transition = "none";
+          wheelDisc.style.transform = "rotate(" + wheelRotation + "deg)";
+          requestAnimationFrame(() => {
+            wheelDisc.style.transition = "";
+            finish();
+          });
+        }
+      });
       pendingSpinRequestId = null;
       wheelResult.innerHTML = '<strong>Ваш приз: ' + esc(data.prize.title) + '</strong>' +
         (data.prize.description ? '<br>' + esc(data.prize.description) : '') +
