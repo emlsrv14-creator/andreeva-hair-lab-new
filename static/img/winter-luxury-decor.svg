@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" fill="none">
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#b9e8ff"/><stop offset=".72" stop-color="#5ca7e4"/><stop offset="1" stop-color="#eafaff"/></linearGradient>
+ <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eafaff"/><stop offset=".22" stop-color="#5ca6e8"/><stop offset=".52" stop-color="#174d8a"/><stop offset=".78" stop-color="#a8dfff"/><stop offset="1" stop-color="#f8ffff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#b8eaff" stop-opacity=".75"/><stop offset="1" stop-color="#6bbcff" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="shine"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="600" cy="680" rx="520" ry="80" fill="url(#glow)" filter="url(#blur)" opacity=".55"/>
+<g opacity=".8" stroke="#d9f3ff" stroke-width="3" stroke-linecap="round" filter="url(#shine)">
+ <g transform="translate(130 140)"><path d="M0-48V48M-42-24L42 24M-42 24L42-24"/><path d="M0-48l-9 12m9-12 9 12M0 48l-9-12m9 12 9-12M-42-24l15 2m-15-2 6 13M42 24l-15-2m15 2-6-13M-42 24l15-2m-15 2 6-13M42-24l-15 2m15-2-6 13"/></g>
+ <g transform="translate(1030 190) scale(.7)"><path d="M0-48V48M-42-24L42 24M-42 24L42-24"/><path d="M0-48l-9 12m9-12 9 12M0 48l-9-12m9 12 9-12M-42-24l15 2m-15-2 6 13M42 24l-15-2m15 2-6-13M-42 24l15-2m-15 2 6-13M42-24l-15 2m15-2-6 13"/></g>
+</g>
+<g transform="translate(160 510) rotate(-12)" filter="url(#shine)">
+ <path d="M0 0C-90-60-42-135 10-92C42-155 120-110 74-46C54-18 25-4 0 0Z" fill="url(#ribbon)" stroke="#e9f8ff" stroke-width="5"/>
+ <path d="M-5-8C-48-40-35-87 5-70C28-112 73-83 48-47C34-27 12-15-5-8Z" stroke="#fff" stroke-opacity=".7" stroke-width="4"/>
+</g>
+<g transform="translate(1030 515) rotate(12)" filter="url(#shine)">
+ <path d="M0 0C-90-60-42-135 10-92C42-155 120-110 74-46C54-18 25-4 0 0Z" fill="url(#ribbon)" stroke="#e9f8ff" stroke-width="5"/>
+ <path d="M-5-8C-48-40-35-87 5-70C28-112 73-83 48-47C34-27 12-15-5-8Z" stroke="#fff" stroke-opacity=".7" stroke-width="4"/>
+</g>
+<g transform="translate(600 85)" filter="url(#shine)">
+ <path d="M-90-12C-90-76-5-94 0-30C5-94 90-76 90-12C90 40 0 92 0 92S-90 40-90-12Z" stroke="url(#ice)" stroke-width="13"/>
+ <path d="M-66-12C-66-53-16-62 0-19C16-62 66-53 66-12C66 25 0 66 0 66S-66 25-66-12Z" stroke="#e8f8ff" stroke-opacity=".65" stroke-width="4"/>
+</g>
+<g transform="translate(600 580)" filter="url(#shine)">
+ <path d="M-95 0Q-130-62-72-75Q-35-84 0-36Q35-84 72-75Q130-62 95 0L45 80L0 28L-45 80Z" fill="url(#ribbon)" stroke="#e7f8ff" stroke-width="5"/>
+ <path d="M0-36L0 28M-72-75L-45 80M72-75L45 80" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+</g>
+<g fill="#f3fbff" filter="url(#shine)">
+ <circle cx="330" cy="120" r="4"/><circle cx="860" cy="105" r="5"/><circle cx="940" cy="370" r="4"/><circle cx="260" cy="350" r="5"/><circle cx="750" cy="500" r="3"/><circle cx="450" cy="600" r="4"/>
+</g>
+<g stroke="#cdeeff" stroke-width="2" opacity=".6"><path d="M330 95v50m-22-25h44m-38-16 32 32m0-32-32 32"/><path d="M865 78v54m-24-27h48m-41-19 34 38m0-38-34 38"/></g>
+</svg>
