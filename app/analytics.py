@@ -198,7 +198,6 @@ async def get_business_analytics(
             "coupon_500_coins_awarded": coupons["coupon_coins_awarded"],
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
-        "procedure_count": sum(int(row["procedure_count"]) for row in services),
         "revenue_trend": [{
             "label": row["bucket"].isoformat(),
             "revenue_rub": row["revenue"],
