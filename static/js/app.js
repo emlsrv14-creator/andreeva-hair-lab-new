@@ -38,8 +38,8 @@
   }
 
   function show(section) {
-    const target = section === "home" || section === "prizes" ? "wheel" : section;
-    home.hidden = true;
+    const target = section === "prizes" ? "wheel" : section;
+    home.hidden = target !== "home";
     booking.hidden = target !== "booking";
     wheel.hidden = target !== "wheel";
     cabinet.hidden = target !== "cabinet";
