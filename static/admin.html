@@ -333,6 +333,17 @@
         '<div><b>'+s.wheel_spins_count+'</b><small>Всего розыгрышей</small></div></div>'+
         '<p class="muted">Последний визит: '+(s.last_visit_at?new Date(s.last_visit_at).toLocaleString("ru-RU"):"ещё не было")+'</p>'+
         '<h4>Популярные процедуры</h4>'+services+
+        '<h4>История коинов</h4>'+
+        (data.coin_history.length ? data.coin_history.map(x => {
+          const typeLabels={earn:"Начисление",redeem:"Списание",adjustment:"Корректировка"};
+          const amount=Number(x.amount);
+          return '<article class="crm-history-row"><b>'+(amount>0?"+":"")+amount.toLocaleString("ru-RU")+' коинов · '+(typeLabels[x.type]||esc(x.type))+'</b>'+
+            '<span>'+esc(x.description||"Без комментария")+' · '+new Date(x.created_at).toLocaleString("ru-RU")+'</span>'+
+            (x.expires_at?'<small>Срок действия до '+new Date(x.expires_at).toLocaleDateString("ru-RU")+'</small>':'')+
+            (x.appointment_id?'<small>Связано с записью №'+x.appointment_id+'</small>':'')+
+            (x.wheel_spin_id?'<small>Выигрыш колеса №'+x.wheel_spin_id+'</small>':'')+
+            '</article>';
+        }).join("") : '<p class="muted">Операций с коинами пока нет.</p>')+
         '<h4>Денежные купоны с колеса</h4>'+
         (data.money_coupons.length ? data.money_coupons.map(x => {
           const statusLabels={available:"Доступен",partially_used:"Использован частично",used:"Израсходован",expired:"Истёк",untracked:"Старый купон — нет данных о расходе"};
