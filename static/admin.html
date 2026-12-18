@@ -310,11 +310,13 @@
         '<small>Средняя цена: '+Number(s.average_listed_price_rub).toLocaleString("ru-RU")+' ₽</small></div>'
       ).join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
       const trend=data.revenue_trend||[], max=Math.max(1,...trend.map(x=>Number(x.revenue_rub)));
-      $("analytics-trend").innerHTML=trend.length?trend.map(x=>{
+      $("analytics-trend").innerHTML=trend.length?'<div class="trend-chart">'+trend.map(x=>{
         const date=new Date(x.label);
         const label=analyticsPeriod==="day"?date.toLocaleTimeString("ru-RU",{hour:"2-digit"}):date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
-        return '<div class="trend-row"><span>'+label+'</span><div class="trend-track"><i style="width:'+Math.max(2,Number(x.revenue_rub)/max*100)+'%"></i></div><b>'+Number(x.revenue_rub).toLocaleString("ru-RU")+' ₽</b></div>';
-      }).join(""):'<p class="muted">Оплат за этот период пока нет.</p>';
+        const value=Number(x.revenue_rub);
+        const height=Math.max(2,value/max*100);
+        return '<div class="trend-column" title="'+esc(label+": "+value.toLocaleString("ru-RU")+" ₽")+'" aria-label="'+esc(label+": "+value.toLocaleString("ru-RU")+" ₽")+'"><i style="height:'+height+'%"></i><span>'+esc(label)+'</span></div>';
+      }).join("")+'</div><p class="analytics-chart-note">Наведите или нажмите на столбец, чтобы увидеть выручку за интервал.</p>':'<p class="muted">Оплат за этот период пока нет.</p>';
     } catch(e) { $("analytics-range").textContent="Не удалось загрузить статистику"; $("analytics-error").textContent=e.message; }
   }
   document.querySelectorAll("[data-analytics-period]").forEach(button=>button.addEventListener("click",()=>{
