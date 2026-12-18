@@ -1,0 +1,11 @@
+.client-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.app-shell { width: min(100%, 480px); text-align: center; }
+.main-actions { display: grid; gap: 12px; margin-top: 32px; }
+.action-card {
+  min-height: 64px; padding: 18px 20px; border: 1px solid var(--line);
+  border-radius: 18px; color: var(--text); background: linear-gradient(135deg, var(--panel-2), var(--panel));
+  box-shadow: var(--glow); cursor: pointer; transition: transform .18s ease, border-color .18s ease;
+}
+.action-card:active { transform: scale(.985); }
+.action-card:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+.status { margin-top: 28px; color: var(--muted); font-size: .85rem; }
