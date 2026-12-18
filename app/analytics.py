@@ -76,6 +76,16 @@ def serialize_money_coupon_analytics(row: dict) -> dict:
     }
 
 
+def serialize_money_coupon_usage(row: dict) -> dict:
+    return {
+        "money_coupons_used": int(row["money_coupons_used"]),
+        "money_coupon_coins_redeemed": int(row["money_coupon_coins_redeemed"]),
+        "money_coupon_coins_remaining": int(row["money_coupon_coins_remaining"]),
+        "money_coupon_redemption_transactions": int(row["money_coupon_redemption_transactions"]),
+        "money_coupon_clients_used": int(row["money_coupon_clients_used"]),
+    }
+
+
 @router.post("/expenses", status_code=201)
 async def create_business_expense(
     payload: ExpenseCreate,
@@ -283,6 +293,50 @@ async def get_business_analytics(
 
             await cur.execute(
                 """
+                SELECT
+                  (SELECT COUNT(DISTINCT e.wheel_spin_id)::int
+                   FROM coin_transactions e
+                   JOIN coin_lot_consumptions c ON c.earn_transaction_id = e.id
+                   JOIN coin_transactions r ON r.id = c.redeem_transaction_id
+                   WHERE e.transaction_type = 'earn' AND e.wheel_spin_id IS NOT NULL
+                     AND r.transaction_type = 'redeem' AND r.created_at >= %s AND r.created_at < %s
+                  ) AS money_coupons_used,
+                  (SELECT COALESCE(SUM(c.amount), 0)::bigint
+                   FROM coin_transactions e
+                   JOIN coin_lot_consumptions c ON c.earn_transaction_id = e.id
+                   JOIN coin_transactions r ON r.id = c.redeem_transaction_id
+                   WHERE e.transaction_type = 'earn' AND e.wheel_spin_id IS NOT NULL
+                     AND r.transaction_type = 'redeem' AND r.created_at >= %s AND r.created_at < %s
+                  ) AS money_coupon_coins_redeemed,
+                  (SELECT COALESCE(SUM(e.amount - COALESCE(
+                      (SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                       WHERE c.earn_transaction_id = e.id), 0
+                    )), 0)::bigint
+                   FROM coin_transactions e
+                   WHERE e.transaction_type = 'earn' AND e.wheel_spin_id IS NOT NULL
+                     AND e.expires_at > now()
+                  ) AS money_coupon_coins_remaining,
+                  (SELECT COUNT(DISTINCT r.id)::int
+                   FROM coin_transactions e
+                   JOIN coin_lot_consumptions c ON c.earn_transaction_id = e.id
+                   JOIN coin_transactions r ON r.id = c.redeem_transaction_id
+                   WHERE e.transaction_type = 'earn' AND e.wheel_spin_id IS NOT NULL
+                     AND r.transaction_type = 'redeem' AND r.created_at >= %s AND r.created_at < %s
+                  ) AS money_coupon_redemption_transactions,
+                  (SELECT COUNT(DISTINCT r.client_id)::int
+                   FROM coin_transactions e
+                   JOIN coin_lot_consumptions c ON c.earn_transaction_id = e.id
+                   JOIN coin_transactions r ON r.id = c.redeem_transaction_id
+                   WHERE e.transaction_type = 'earn' AND e.wheel_spin_id IS NOT NULL
+                     AND r.transaction_type = 'redeem' AND r.created_at >= %s AND r.created_at < %s
+                  ) AS money_coupon_clients_used
+                """,
+                (start_at, end_at, start_at, end_at, start_at, end_at, start_at, end_at),
+            )
+            coupon_usage = await cur.fetchone()
+
+            await cur.execute(
+                """
                 SELECT aps.service_name_snapshot AS name,
                        COUNT(*)::int AS procedure_count,
                        COUNT(DISTINCT a.id)::int AS visits,
@@ -332,6 +386,7 @@ async def get_business_analytics(
             "coins_applied_to_visits": coins["appointment_spent"],
             "coin_discounted_visits": coins["coin_discounted_visits"],
             **serialize_money_coupon_analytics(coupons),
+            **serialize_money_coupon_usage(coupon_usage),
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
         "revenue_trend": [{

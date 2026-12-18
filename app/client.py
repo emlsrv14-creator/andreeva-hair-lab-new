@@ -295,11 +295,11 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
                     await cur.execute(
                         """
                         INSERT INTO coin_transactions
-                          (client_id, transaction_type, amount, balance_effect, expires_at,
-                           description)
-                        VALUES (%s, 'earn', %s, %s, %s, %s)
+                          (client_id, wheel_spin_id, transaction_type, amount, balance_effect,
+                           expires_at, description)
+                        VALUES (%s, %s, 'earn', %s, %s, %s, %s)
                         """,
-                        (client["id"], coins_awarded, coins_awarded, expiry,
+                        (client["id"], spin["id"], coins_awarded, coins_awarded, expiry,
                          f"Приз колеса удачи: денежный купон на {coins_awarded} ₽"),
                     )
                 else:

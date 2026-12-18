@@ -366,7 +366,12 @@
         ["Посещений со скидкой коинами",m.coin_discounted_visits],
         ["Выдано денежных купонов",m.money_coupons_issued],
         ["Номинал выданных купонов",Number(m.money_coupon_value_rub||0).toLocaleString("ru-RU")+" ₽"],
-        ["Средний номинал купона",Number(m.average_money_coupon_rub||0).toLocaleString("ru-RU")+" ₽"]
+        ["Средний номинал купона",Number(m.average_money_coupon_rub||0).toLocaleString("ru-RU")+" ₽"],
+        ["Купонов, которыми воспользовались",m.money_coupons_used||0],
+        ["Использовано купонных коинов",Number(m.money_coupon_coins_redeemed||0).toLocaleString("ru-RU")+" ₽"],
+        ["Остаток купонных коинов",Number(m.money_coupon_coins_remaining||0).toLocaleString("ru-RU")+" ₽"],
+        ["Операций списания купонных коинов",m.money_coupon_redemption_transactions||0],
+        ["Клиентов использовали купонные коины",m.money_coupon_clients_used||0]
       ];
       $("analytics-metrics").innerHTML=cards.map(x=>'<article class="analytics-stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join("");
       const revenueCard=$("analytics-metrics").firstElementChild;

@@ -162,3 +162,32 @@ def test_expense_management_routes_are_registered():
     paths = {route.path for route in analytics_router.routes}
     assert "/api/admin/analytics/expenses" in paths
     assert "/api/admin/analytics/expenses/{expense_id}" in paths
+
+
+
+def test_money_coupon_usage_serializer_reports_used_and_remaining_coins():
+    from app.analytics import serialize_money_coupon_usage
+    result = serialize_money_coupon_usage({
+        "money_coupons_used": 3,
+        "money_coupon_coins_redeemed": 750,
+        "money_coupon_coins_remaining": 1250,
+        "money_coupon_redemption_transactions": 4,
+        "money_coupon_clients_used": 3,
+    })
+    assert result["money_coupons_used"] == 3
+    assert result["money_coupon_coins_redeemed"] == 750
+    assert result["money_coupon_coins_remaining"] == 1250
+    assert result["money_coupon_redemption_transactions"] == 4
+    assert result["money_coupon_clients_used"] == 3
+
+
+def test_money_coupon_usage_serializer_handles_empty_values():
+    from app.analytics import serialize_money_coupon_usage
+    result = serialize_money_coupon_usage({
+        "money_coupons_used": 0,
+        "money_coupon_coins_redeemed": 0,
+        "money_coupon_coins_remaining": 0,
+        "money_coupon_redemption_transactions": 0,
+        "money_coupon_clients_used": 0,
+    })
+    assert all(value == 0 for value in result.values())
