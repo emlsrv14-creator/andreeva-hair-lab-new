@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/css/client.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body class="client-page">
+<body class="client-page"><div class="christmas-overlay" aria-hidden="true"><span class="christmas-item" style="--x:4%;--y:12%;--dx:13vw;--dy:9vh;--dur:42s">🎄</span><span class="christmas-item" style="--x:87%;--y:19%;--dx:-12vw;--dy:12vh;--dur:38s">⭐</span><span class="christmas-item" style="--x:7%;--y:43%;--dx:16vw;--dy:-12vh;--dur:47s">🍬</span><span class="christmas-item" style="--x:91%;--y:53%;--dx:-15vw;--dy:-9vh;--dur:44s">❄️</span><span class="christmas-item" style="--x:13%;--y:78%;--dx:12vw;--dy:-11vh;--dur:51s">🎀</span><span class="christmas-item" style="--x:82%;--y:84%;--dx:-14vw;--dy:-10vh;--dur:46s">🎁</span><span class="christmas-item" style="--x:48%;--y:8%;--dx:10vw;--dy:8vh;--dur:53s">✨</span><span class="christmas-item" style="--x:43%;--y:91%;--dx:-9vw;--dy:-8vh;--dur:49s">🍭</span><span class="christmas-item" style="--x:2%;--y:64%;--dx:11vw;--dy:8vh;--dur:45s">🌟</span><span class="christmas-item" style="--x:95%;--y:35%;--dx:-10vw;--dy:10vh;--dur:55s">🔔</span><span class="christmas-item" style="--x:67%;--y:72%;--dx:9vw;--dy:-12vh;--dur:43s">❄️</span><span class="christmas-item" style="--x:27%;--y:28%;--dx:-10vw;--dy:11vh;--dur:50s">💜</span></div>
   <main class="app-shell">
     <section id="home-view" class="home-screen" hidden>
       <div class="home-brand">
@@ -59,7 +59,9 @@
       </div>
     </section>
     <section id="wheel-view">
-      <p class="eyebrow">ANDREEVA HAIR LAB</p>
+      <div class="garland" aria-hidden="true"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></div>
+      <p class="eyebrow wheel-brand">ANDREEVA HAIR LAB</p>
+      <div class="brand-ornament" aria-hidden="true">✦ · ✧ · ✦</div>
       <h2>Колесо удачи</h2>
       <p class="muted">Крути колесо и получай приятные бонусы на процедуры и уход</p>
       <div class="wheel-stage">
@@ -72,6 +74,8 @@
       </div>
       <button class="action-card spin-button" id="spin-button">Крутить колесо</button>
       <p class="status" id="wheel-result" role="status">Каждый запуск — один розыгрыш</p>
+      <button class="action-card secondary-wheel-button" id="online-booking-button" data-section="booking" type="button">Записаться онлайн 💜</button>
+      <button class="action-card secondary-wheel-button share-wheel-button" id="share-wheel-button" type="button">↗ Поделиться с подругой</button>
     </section>
     <section id="information-view" hidden>
       <button class="action-card section-back" data-back>← На главную</button>
