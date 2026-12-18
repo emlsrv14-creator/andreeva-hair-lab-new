@@ -11,6 +11,7 @@
   const spinButton = document.getElementById("spin-button");
   const wheelDisc = document.getElementById("wheel-disc");
   let spinning = false;
+  let pendingSpinRequestId = null;
   let wheelRotation = 0;
 
   async function api(path, options = {}) {
@@ -81,7 +82,8 @@
     wheelResult.textContent = "Определяем ваш приз…";
     try {
       // One UUID is generated per user click. Reusing it for a retry returns the same prize.
-      const requestId = crypto.randomUUID();
+      if (!pendingSpinRequestId) pendingSpinRequestId = crypto.randomUUID();
+      const requestId = pendingSpinRequestId;
       const data = await api("/api/wheel/spins", {
         method: "POST",
         body: JSON.stringify({ request_id: requestId })
@@ -89,6 +91,7 @@
       wheelRotation += 1440 + Math.floor(Math.random() * 720);
       wheelDisc.style.transform = "rotate(" + wheelRotation + "deg)";
       await new Promise(resolve => wheelDisc.addEventListener("transitionend", resolve, { once: true }));
+      pendingSpinRequestId = null;
       wheelResult.innerHTML = '<strong>Ваш приз: ' + esc(data.prize.title) + '</strong>' +
         (data.prize.description ? '<br>' + esc(data.prize.description) : '') +
         (data.coins_awarded ? '<br><span class="prize-coins">+' + data.coins_awarded +
