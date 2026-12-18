@@ -667,13 +667,13 @@ h2{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!importa
 }
 .wheel-disc.has-sectors:after{
  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
- background:repeating-conic-gradient(from 0deg,rgba(255,244,255,.52) 0deg .45deg,transparent .45deg var(--wheel-sector-step,30deg));
+ background:repeating-conic-gradient(from 0deg,rgba(255,244,255,.52) 0deg .45deg,transparent .45deg 30deg);
  mix-blend-mode:screen;
 }
 .wheel-sectors{position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;}
 .wheel-sector-label{
  position:absolute;left:50%;top:50%;width:28%;max-width:92px;
- transform:translate(-50%,-50%) rotate(var(--sector-angle)) translateY(calc(var(--sector-radius) * -1cqw)) rotate(90deg);
+ transform:translate(-50%,-50%) rotate(var(--sector-angle)) translateY(-31cqw) rotate(90deg);
  transform-origin:center;
  color:#fff9ff;text-align:center;font-size:clamp(8px,2.45vw,11px);font-weight:700;
  line-height:1.13;letter-spacing:-.02em;text-shadow:0 1px 3px rgba(10,4,18,.95),0 0 7px rgba(255,215,255,.42);
