@@ -207,7 +207,7 @@
         const actions = a ? (
           '<div class="calendar-actions">'+
           (a.status==="pending" ? '<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>' : '')+
-          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
+          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
           (a.status==="completed" && a.actual_paid_rub === null ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : (a.actual_paid_rub !== null ? '<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>' : ''))+
           '</div>'
         ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
@@ -234,8 +234,21 @@
     const statusButton = event.target.closest("[data-status]");
     const deleteButton = event.target.closest("[data-delete-slot]");
     const paymentButton = event.target.closest("[data-payment]");
+    const rescheduleButton = event.target.closest("[data-reschedule]");
     try {
-      if(statusButton) {
+      if(rescheduleButton) {
+        const id=rescheduleButton.dataset.reschedule;
+        const day=prompt("Новая дата записи (ГГГГ-ММ-ДД):");
+        if(!day) return;
+        const data=await api("/api/admin/appointments/"+id+"/reschedule-slots?date="+encodeURIComponent(day));
+        if(!data.slots.length) { $("calendar-result").textContent="На эту дату нет подходящих свободных окон."; return; }
+        const options=data.slots.map((slot,i)=>(i+1)+". "+new Date(slot.starts_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})).join("\\n");
+        const choice=Number(prompt("Выбери номер времени:\\n"+options));
+        if(!Number.isInteger(choice)||choice<1||choice>data.slots.length) return;
+        await api("/api/admin/appointments/"+id+"/reschedule",{method:"PATCH",body:JSON.stringify({new_slot_id:data.slots[choice-1].id})});
+        $("calendar-result").textContent="Запись перенесена.";
+        await loadCalendar();
+      } else if(statusButton) {
         await api("/api/admin/appointments/"+statusButton.dataset.status+"/status",{method:"PATCH",body:JSON.stringify({status:statusButton.dataset.value})});
         await loadCalendar();
       } else if(deleteButton) {
