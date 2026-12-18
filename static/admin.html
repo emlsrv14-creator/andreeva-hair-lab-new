@@ -338,7 +338,7 @@
         '<button type="button" class="secondary" data-crm-note-save="'+c.telegram_id+'">Сохранить заметку</button>'+
         '<p id="crm-admin-note-result" class="muted" role="status"></p>'+
         '<div id="crm-admin-notes-list">'+(data.admin_notes.length ? data.admin_notes.map(n =>
-          '<article class="crm-history-row"><span>'+esc(n.note)+'</span><small>'+new Date(n.created_at).toLocaleString("ru-RU")+' · Администратор '+n.admin_telegram_id+'</small></article>'
+          '<article class="crm-history-row"><span>'+esc(n.note)+'</span><small>'+new Date(n.created_at).toLocaleString("ru-RU")+' · Администратор '+n.admin_telegram_id+'</small><div class="crm-note-actions"><button type="button" class="secondary" data-crm-note-edit="'+n.id+'">Изменить</button><button type="button" class="secondary" data-crm-note-delete="'+n.id+'">Удалить</button></div></article>'
         ).join("") : '<p class="muted">Заметок пока нет.</p>')+'</div>'+
         '<h4>Популярные процедуры</h4>'+services+
         '<h4>История коинов</h4>'+
@@ -382,6 +382,30 @@
     if(button) loadClientSummary(button.dataset.crmClient);
   });
   $("crm-detail").addEventListener("click",async event=>{
+    const noteEdit=event.target.closest("[data-crm-note-edit]");
+    const noteDelete=event.target.closest("[data-crm-note-delete]");
+    const noteTelegramId=$("crm-admin-note-input")?.closest(".crm-detail-card")?.querySelector("[data-crm-note-save]")?.dataset.crmNoteSave;
+    if(noteEdit) {
+      const current=noteEdit.closest(".crm-history-row")?.querySelector("span")?.textContent || "";
+      const updated=prompt("Изменить заметку:",current);
+      if(updated===null) return;
+      if(!updated.trim()){alert("Текст заметки не может быть пустым.");return;}
+      try {
+        await api("/api/admin/clients/"+noteTelegramId+"/notes/"+noteEdit.dataset.crmNoteEdit,{
+          method:"PUT",body:JSON.stringify({note:updated.trim()})
+        });
+        await loadClientSummary(noteTelegramId);
+      } catch(e) { alert(e.message); }
+      return;
+    }
+    if(noteDelete) {
+      if(!confirm("Удалить эту заметку? Действие нельзя отменить.")) return;
+      try {
+        await api("/api/admin/clients/"+noteTelegramId+"/notes/"+noteDelete.dataset.crmNoteDelete,{method:"DELETE"});
+        await loadClientSummary(noteTelegramId);
+      } catch(e) { alert(e.message); }
+      return;
+    }
     const noteButton=event.target.closest("[data-crm-note-save]");
     if(noteButton) {
       const input=$("crm-admin-note-input");
