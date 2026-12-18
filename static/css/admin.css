@@ -1,0 +1,4 @@
+.admin-page { min-height: 100dvh; padding: 28px 18px; }
+.admin-shell { width: min(100%, 900px); margin: 0 auto; }
+.admin-status { margin-top: 28px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.status-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 12px var(--ice); }
