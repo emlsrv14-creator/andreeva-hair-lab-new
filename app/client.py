@@ -429,7 +429,7 @@ async def adjust_client_coins(
 @router.get("/api/wheel/prizes")
 async def public_wheel_prizes():
     """Return the active, currently eligible prizes used to draw the client wheel."""
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("""
                 SELECT id, title, description, color, sort_order
