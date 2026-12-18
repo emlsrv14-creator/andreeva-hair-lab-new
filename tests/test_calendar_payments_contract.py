@@ -56,6 +56,14 @@ def test_analytics_period_range_uses_moscow_business_dates():
     assert end.date().isoformat() == "2026-12-19"
 
 
+def test_analytics_previous_period_has_equal_duration_and_is_adjacent():
+    from app.analytics import analytics_previous_period_range
+    start, end = analytics_period_range("week", __import__("datetime").date(2026, 12, 18))
+    previous_start, previous_end = analytics_previous_period_range(start, end)
+    assert previous_end == start
+    assert previous_end - previous_start == end - start
+
+
 def test_analytics_route_is_registered():
     assert any(route.path == "/api/admin/analytics" for route in analytics_router.routes)
 
