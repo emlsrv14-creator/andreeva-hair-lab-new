@@ -48,3 +48,20 @@ def test_admin_client_notes_are_private_and_auditable():
     assert "Заметки администратора" in admin
     assert "data-crm-note-save" in admin
     assert "crm-admin-note-input" in admin
+
+
+def test_admin_client_notes_can_be_edited_and_deleted_by_admin():
+    backend = Path("app/client.py").read_text(encoding="utf-8")
+    admin = Path("static/admin.html").read_text(encoding="utf-8")
+
+    assert '@router.put("/api/admin/clients/{telegram_id}/notes/{note_id}")' in backend
+    assert '@router.delete("/api/admin/clients/{telegram_id}/notes/{note_id}")' in backend
+    assert "Depends(require_admin)" in backend
+    assert "UPDATE client_admin_notes n" in backend
+    assert "DELETE FROM client_admin_notes n" in backend
+    assert "client_note_updated" in backend
+    assert "client_note_deleted" in backend
+    assert "data-crm-note-edit" in admin
+    assert "data-crm-note-delete" in admin
+    assert 'method:"PUT"' in admin
+    assert 'method:"DELETE"' in admin
