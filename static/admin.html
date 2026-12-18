@@ -27,7 +27,7 @@
       <div><h3>Выручка по времени</h3><div id="analytics-trend"></div></div>
     </div>
     <p id="analytics-error" role="status"></p>
-    <p class="analytics-note">Выручка — фактические оплаты, внесённые администратором. Списанные коины показываются отдельно; в скидку по записи попадают только списания, связанные с конкретной записью. Купоны — количество выданных купонов, а не их погашений.</p>
+    <p class="analytics-note">Выручка — фактические оплаты, внесённые администратором. Списанные коины показываются отдельно; в скидку по записи попадают только списания, связанные с конкретной записью. Денежные купоны учитываются по любому номиналу, а не только по 500 ₽; номинал купона сразу начисляется клиенту коинами при выигрыше.</p>
   </section>
 
 
@@ -292,7 +292,9 @@
         ["Списано коинов",m.coins_spent],
         ["Коины применены к записям",m.coins_applied_to_visits],
         ["Посещений со скидкой коинами",m.coin_discounted_visits],
-        ["Выдано купонов 500 ₽",m.coupons_500_issued]
+        ["Выдано денежных купонов",m.money_coupons_issued],
+        ["Номинал выданных купонов",Number(m.money_coupon_value_rub||0).toLocaleString("ru-RU")+" ₽"],
+        ["Средний номинал купона",Number(m.average_money_coupon_rub||0).toLocaleString("ru-RU")+" ₽"]
       ];
       $("analytics-metrics").innerHTML=cards.map(x=>'<article class="analytics-stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join("");
       const revenueCard=$("analytics-metrics").firstElementChild;
