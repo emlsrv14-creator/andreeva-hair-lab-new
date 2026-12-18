@@ -656,3 +656,31 @@ h2{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!importa
 .bottom-nav button.active{color:#fff0ff!important;transform:translateY(-1px)!important;text-shadow:0 0 9px rgba(205,125,255,.55)!important;}
 .bottom-nav button.active .nav-icon{color:#f0c5ff!important;filter:drop-shadow(0 0 7px #d65cff) drop-shadow(0 0 13px #4c9dff)!important;transform:scale(1.06);}
 @media(max-width:390px){#wheel-view{padding-left:8px!important;padding-right:8px!important}.wheel-stage{width:min(84vw,340px)!important;margin:16px auto 12px!important;}}
+
+
+/* Real prize wedges and labels, populated from the active admin prize list. */
+.wheel-disc{position:relative;container-type:size;overflow:hidden;}
+.wheel-disc.has-sectors{
+ background:
+  var(--wheel-sectors-gradient) padding-box,
+  conic-gradient(from 0deg,#ff69ce,#a05cff,#69baff,#b86cff,#ff69ce) border-box!important;
+}
+.wheel-disc.has-sectors:after{
+ content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:repeating-conic-gradient(from 0deg,rgba(255,244,255,.52) 0deg .45deg,transparent .45deg var(--wheel-sector-step,30deg));
+ mix-blend-mode:screen;
+}
+.wheel-sectors{position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;}
+.wheel-sector-label{
+ position:absolute;left:50%;top:50%;width:28%;max-width:92px;
+ transform:translate(-50%,-50%) rotate(var(--sector-angle)) translateY(calc(var(--sector-radius) * -1cqw)) rotate(90deg);
+ transform-origin:center;
+ color:#fff9ff;text-align:center;font-size:clamp(8px,2.45vw,11px);font-weight:700;
+ line-height:1.13;letter-spacing:-.02em;text-shadow:0 1px 3px rgba(10,4,18,.95),0 0 7px rgba(255,215,255,.42);
+ overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.wheel-center{position:relative;z-index:4;font-size:clamp(18px,5vw,25px)!important;}
+.wheel-center span{display:block;filter:drop-shadow(0 0 6px #fff);}
+@media(max-width:390px){
+ .wheel-sector-label{font-size:clamp(7px,2.2vw,9px);width:29%;}
+}
