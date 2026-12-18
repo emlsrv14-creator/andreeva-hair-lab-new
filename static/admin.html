@@ -303,7 +303,12 @@
         revenueCard.appendChild(comparison);
       }
       const services=data.popular_services||[];
-      $("analytics-services").innerHTML=services.length?services.map(s=>'<div class="analytics-row"><span>'+esc(s.name)+'</span><b>'+s.visits+'</b><small>'+Number(s.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</small></div>').join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
+      $("analytics-services").innerHTML=services.length?services.map(s=>
+        '<div class="analytics-row">'+
+        '<span>'+esc(s.name)+'</span><b>'+Number(s.procedure_count).toLocaleString("ru-RU")+' процедур</b>'+
+        '<small>'+Number(s.visits).toLocaleString("ru-RU")+' посещений · '+Number(s.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</small>'+
+        '<small>Средняя цена: '+Number(s.average_listed_price_rub).toLocaleString("ru-RU")+' ₽</small></div>'
+      ).join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
       const trend=data.revenue_trend||[], max=Math.max(1,...trend.map(x=>Number(x.revenue_rub)));
       $("analytics-trend").innerHTML=trend.length?trend.map(x=>{
         const date=new Date(x.label);
