@@ -335,6 +335,51 @@ async def get_business_analytics(
             )
             coupon_usage = await cur.fetchone()
 
+            # Current lifecycle of the money-coupon cohort issued in this period.
+            # Redemption is attributed through coin-lot consumption, not generic coin spend.
+            await cur.execute(
+                """
+                WITH coupon_lots AS (
+                  SELECT ws.id,
+                         COALESCE(ws.coins_awarded, 0)::bigint AS nominal,
+                         e.id AS earn_id,
+                         COALESCE(e.amount, ws.coins_awarded, 0)::bigint AS awarded,
+                         COALESCE(consumed.spent, 0)::bigint AS spent,
+                         COALESCE(e.expires_at, ws.coins_expire_at) AS expires_at
+                  FROM wheel_spins ws
+                  LEFT JOIN coin_transactions e
+                    ON e.wheel_spin_id = ws.id AND e.transaction_type = 'earn'
+                  LEFT JOIN LATERAL (
+                    SELECT SUM(c.amount) AS spent
+                    FROM coin_lot_consumptions c
+                    WHERE c.earn_transaction_id = e.id
+                  ) consumed ON TRUE
+                  WHERE ws.created_at >= %s AND ws.created_at < %s
+                    AND COALESCE(ws.coins_awarded, 0) > 0
+                )
+                SELECT COUNT(*)::int AS issued_count,
+                       COALESCE(SUM(nominal), 0)::bigint AS issued_nominal_rub,
+                       COUNT(*) FILTER (WHERE earn_id IS NULL)::int AS untracked_count,
+                       COUNT(*) FILTER (WHERE earn_id IS NOT NULL AND spent >= awarded)::int AS fully_used_count,
+                       COUNT(*) FILTER (WHERE earn_id IS NOT NULL AND spent > 0 AND spent < awarded
+                                          AND expires_at > now())::int AS partially_used_count,
+                       COUNT(*) FILTER (WHERE earn_id IS NOT NULL AND spent = 0
+                                          AND expires_at > now())::int AS available_count,
+                       COUNT(*) FILTER (WHERE earn_id IS NOT NULL AND expires_at <= now()
+                                          AND spent < awarded)::int AS expired_count,
+                       COALESCE(SUM(spent), 0)::bigint AS redeemed_coins,
+                       COALESCE(SUM(GREATEST(awarded - spent, 0))
+                         FILTER (WHERE earn_id IS NOT NULL AND expires_at > now()), 0)::bigint
+                         AS active_remaining_coins,
+                       COALESCE(SUM(GREATEST(awarded - spent, 0))
+                         FILTER (WHERE earn_id IS NOT NULL AND expires_at <= now()), 0)::bigint
+                         AS expired_remaining_coins
+                FROM coupon_lots
+                """,
+                (start_at, end_at),
+            )
+            coupon_lifecycle = await cur.fetchone()
+
             await cur.execute(
                 """
                 SELECT aps.service_name_snapshot AS name,
@@ -387,6 +432,15 @@ async def get_business_analytics(
             "coin_discounted_visits": coins["coin_discounted_visits"],
             **serialize_money_coupon_analytics(coupons),
             **serialize_money_coupon_usage(coupon_usage),
+            "money_coupon_fully_used_count": coupon_lifecycle["fully_used_count"],
+            "money_coupon_partially_used_count": coupon_lifecycle["partially_used_count"],
+            "money_coupon_available_count": coupon_lifecycle["available_count"],
+            "money_coupon_expired_count": coupon_lifecycle["expired_count"],
+            "money_coupon_untracked_count": coupon_lifecycle["untracked_count"],
+            "money_coupon_redeemed_coins_issued_in_period": coupon_lifecycle["redeemed_coins"],
+            "money_coupon_active_remaining_issued_in_period": coupon_lifecycle["active_remaining_coins"],
+            "money_coupon_expired_remaining_issued_in_period": coupon_lifecycle["expired_remaining_coins"],
+            "money_coupon_issued_nominal_rub": coupon_lifecycle["issued_nominal_rub"],
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
         "revenue_trend": [{
