@@ -391,6 +391,104 @@ async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(req
     } for row in rows]}
 
 
+@router.get("/api/admin/money-coupons")
+async def admin_money_coupons(
+    q: str = "",
+    status: str = "all",
+    limit: int = 200,
+    offset: int = 0,
+    admin: dict = Depends(require_admin),
+):
+    """Return a searchable, global ledger of cash coupons won on the wheel."""
+    if len(q) > 100:
+        raise HTTPException(status_code=422, detail="Search query is too long")
+    allowed_statuses = {"all", "available", "partially_used", "used", "expired", "untracked"}
+    if status not in allowed_statuses:
+        raise HTTPException(status_code=422, detail="Invalid coupon status")
+    limit = max(1, min(limit, 200))
+    offset = max(0, offset)
+    query = normalize_client_search_query(q)
+    pattern = f"%{query}%"
+
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT ws.id AS spin_id, ws.prize_title_snapshot, ws.created_at AS won_at,
+                       ws.coins_awarded AS nominal_rub,
+                       c.telegram_id, c.telegram_username, c.first_name, c.last_name, c.phone,
+                       e.amount AS ledger_awarded,
+                       COALESCE(consumed.coins_spent, 0)::int AS ledger_spent,
+                       COALESCE(e.expires_at, ws.coins_expire_at) AS expires_at
+                FROM wheel_spins ws
+                JOIN clients c ON c.id=ws.client_id
+                LEFT JOIN coin_transactions e
+                  ON e.wheel_spin_id=ws.id AND e.transaction_type='earn'
+                LEFT JOIN LATERAL (
+                    SELECT SUM(clc.amount) AS coins_spent
+                    FROM coin_lot_consumptions clc
+                    WHERE clc.earn_transaction_id=e.id
+                ) consumed ON TRUE
+                WHERE COALESCE(ws.coins_awarded, 0)>0
+                  AND (%s='' OR c.telegram_id::text ILIKE %s
+                    OR COALESCE(c.telegram_username,'') ILIKE %s
+                    OR COALESCE(c.first_name,'') ILIKE %s
+                    OR COALESCE(c.last_name,'') ILIKE %s
+                    OR (COALESCE(c.first_name,'') || ' ' || COALESCE(c.last_name,'')) ILIKE %s
+                    OR COALESCE(ws.prize_title_snapshot,'') ILIKE %s)
+                ORDER BY ws.created_at DESC, ws.id DESC
+                LIMIT 5000
+                """,
+                (query, pattern, pattern, pattern, pattern, pattern, pattern),
+            )
+            rows = await cur.fetchall()
+
+    coupons = []
+    for row in rows:
+        expiry = row["expires_at"]
+        tracked_award = row["ledger_awarded"]
+        spent = row["ledger_spent"] if tracked_award is not None else None
+        remaining, coupon_status = calculate_coupon_coin_balance(
+            tracked_award, spent or 0, expiry
+        )
+        coupons.append({
+            "spin_id": row["spin_id"],
+            "prize_title": row["prize_title_snapshot"],
+            "won_at": row["won_at"].isoformat(),
+            "nominal_rub": row["nominal_rub"],
+            "coins_awarded": row["nominal_rub"],
+            "coins_spent": spent,
+            "coins_remaining": remaining,
+            "expires_at": expiry.isoformat() if expiry else None,
+            "status": coupon_status,
+            "telegram_id": row["telegram_id"],
+            "username": row["telegram_username"],
+            "first_name": row["first_name"],
+            "last_name": row["last_name"],
+            "phone": row["phone"],
+        })
+
+    if status != "all":
+        coupons = [coupon for coupon in coupons if coupon["status"] == status]
+
+    total_count = len(coupons)
+    stats = {
+        "issued_count": total_count,
+        "nominal_value_rub": sum(item["nominal_rub"] or 0 for item in coupons),
+        "coins_awarded": sum(item["coins_awarded"] or 0 for item in coupons),
+        "coins_spent": sum(item["coins_spent"] or 0 for item in coupons),
+        "coins_remaining": sum(item["coins_remaining"] or 0 for item in coupons),
+        "untracked_count": sum(item["status"] == "untracked" for item in coupons),
+    }
+    return {
+        "coupons": coupons[offset:offset + limit],
+        "total": total_count,
+        "limit": limit,
+        "offset": offset,
+        "stats": stats,
+    }
+
+
 @router.get("/api/admin/clients/{telegram_id}/summary")
 async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_admin)):
     async with await get_connection() as conn:
