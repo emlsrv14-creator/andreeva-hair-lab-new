@@ -346,6 +346,7 @@ async def search_clients(
                 SELECT c.telegram_id, c.telegram_username, c.first_name, c.last_name,
                        c.phone, c.created_at,
                        COALESCE(v.visits_count, 0) AS visits_count,
+                       COALESCE(v.recent_visits_count, 0) AS recent_visits_count,
                        COALESCE(p.total_spent_rub, 0) AS total_spent_rub,
                        v.last_visit_at,
                        COALESCE(coins.earned, 0) AS coins_earned,
@@ -353,7 +354,10 @@ async def search_clients(
                        COALESCE(coins.balance, 0) AS coin_balance
                 FROM clients c
                 LEFT JOIN LATERAL (
-                    SELECT COUNT(*)::int AS visits_count, MAX(a.starts_at) AS last_visit_at
+                    SELECT COUNT(*)::int AS visits_count,
+                           COUNT(*) FILTER (WHERE a.starts_at >= now() - interval '90 days')::int
+                             AS recent_visits_count,
+                           MAX(a.starts_at) AS last_visit_at
                     FROM appointments a
                     WHERE a.client_id=c.id AND a.status='completed'
                 ) v ON TRUE
