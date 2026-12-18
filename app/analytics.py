@@ -141,10 +141,11 @@ async def get_business_analytics(
 
             await cur.execute(
                 """
-                SELECT COUNT(*)::int AS coupons_issued,
-                       COALESCE(SUM(coins_awarded),0)::bigint AS coupon_coins_awarded
+                SELECT COUNT(*)::int AS money_coupons_issued,
+                       COALESCE(SUM(coins_awarded),0)::bigint AS money_coupon_value_rub,
+                       COALESCE(AVG(coins_awarded),0)::numeric(12,2) AS average_money_coupon_rub
                 FROM wheel_spins
-                WHERE created_at >= %s AND created_at < %s AND coins_awarded=500
+                WHERE created_at >= %s AND created_at < %s AND coins_awarded > 0
                 """,
                 (start_at, end_at),
             )
@@ -198,8 +199,9 @@ async def get_business_analytics(
             "coins_spent": coins["spent"],
             "coins_applied_to_visits": coins["appointment_spent"],
             "coin_discounted_visits": coins["coin_discounted_visits"],
-            "coupons_500_issued": coupons["coupons_issued"],
-            "coupon_500_coins_awarded": coupons["coupon_coins_awarded"],
+            "money_coupons_issued": coupons["money_coupons_issued"],
+            "money_coupon_value_rub": coupons["money_coupon_value_rub"],
+            "average_money_coupon_rub": float(coupons["average_money_coupon_rub"]),
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
         "revenue_trend": [{
