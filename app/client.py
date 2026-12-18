@@ -426,6 +426,26 @@ async def adjust_client_coins(
             "expires_at": expires_at.isoformat() if expires_at else None}
 
 
+@router.get("/api/wheel/prizes")
+async def public_wheel_prizes(auth: dict = Depends(require_telegram_user)):
+    """Return the active, currently eligible prizes used to draw the client wheel."""
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute("""
+                SELECT id, title, description, color, sort_order
+                FROM wheel_prizes
+                WHERE is_active=TRUE AND weight>0
+                  AND (max_wins IS NULL OR wins_count<max_wins)
+                ORDER BY sort_order, id
+            """)
+            rows = await cur.fetchall()
+    return {"prizes": [
+        {"id": row["id"], "title": row["title"], "description": row["description"],
+         "color": row["color"] or "#8edcff"}
+        for row in rows
+    ]}
+
+
 @router.post("/api/wheel/spins", status_code=201)
 async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_telegram_user)):
     user = auth["user"]
