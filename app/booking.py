@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import require_telegram_user
 from app.database import get_connection
+from app.notifications import notify_admins_new_appointment
 
 router = APIRouter(prefix="/api/booking", tags=["booking"])
 
@@ -182,6 +183,13 @@ async def create_appointment(payload: AppointmentCreate, auth: dict = Depends(re
                         (appointment["id"], service["id"], service["name"],
                          service["price_rub"], service["duration_minutes"]),
                     )
+
+    client_name = " ".join(part for part in [user.get("first_name", ""), user.get("last_name", "")] if part)
+    await notify_admins_new_appointment(
+        appointment_id=appointment["id"], starts_at=appointment["starts_at"],
+        client_name=client_name, username=user.get("username"),
+        services=[s["name"] for s in services], note=payload.note,
+    )
 
     return {"appointment": {
         "id": appointment["id"], "starts_at": appointment["starts_at"].isoformat(),
