@@ -58,3 +58,17 @@ def test_analytics_period_range_uses_moscow_business_dates():
 
 def test_analytics_route_is_registered():
     assert any(route.path == "/api/admin/analytics" for route in analytics_router.routes)
+
+ 
+def test_money_coupon_awards_coins_equal_to_any_face_value():
+    from app.client import money_coupon_amount
+    assert money_coupon_amount("Купон 500 ₽", "") == 500
+    assert money_coupon_amount("Скидка", "Денежный купон 1 000 руб.") == 1000
+    assert money_coupon_amount("Купон на 250р", "") == 250
+
+
+def test_non_cash_wheel_prizes_do_not_award_money_coins():
+    from app.client import money_coupon_amount
+    assert money_coupon_amount("Бесплатная SPA-процедура", "") == 0
+    assert money_coupon_amount("Скидка 10%", "") == 0
+    assert money_coupon_amount("Кератин 500 мл", "") == 0
