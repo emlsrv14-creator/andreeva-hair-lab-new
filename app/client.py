@@ -503,11 +503,14 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
                        COALESCE((SELECT SUM(p.actual_amount_rub)
                                  FROM appointments paid_a JOIN payments p ON p.appointment_id=paid_a.id
                                  WHERE paid_a.client_id=%s AND paid_a.status='completed'),0)::int AS total_spent_rub,
+                       COALESCE((SELECT COUNT(*)
+                                 FROM appointments paid_a JOIN payments p ON p.appointment_id=paid_a.id
+                                 WHERE paid_a.client_id=%s AND paid_a.status='completed'),0)::int AS paid_visits_count,
                        MAX(a.starts_at) FILTER (WHERE a.status='completed') AS last_visit_at
                 FROM appointments a
                 WHERE a.client_id=%s
                 """,
-                (client["id"], client["id"]),
+                (client["id"], client["id"], client["id"]),
             )
             stats = await cur.fetchone()
             await cur.execute(
@@ -526,6 +529,11 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
                 """
                 SELECT COALESCE(SUM(CASE WHEN transaction_type='earn' THEN amount ELSE 0 END),0)::int AS earned,
                        COALESCE(SUM(CASE WHEN transaction_type='redeem' THEN ABS(amount) ELSE 0 END),0)::int AS spent,
+                       COALESCE(SUM(CASE WHEN transaction_type='redeem' AND appointment_id IS NOT NULL
+                         THEN ABS(amount) ELSE 0 END),0)::int AS appointment_discount_coins,
+                       COUNT(DISTINCT appointment_id) FILTER (
+                         WHERE transaction_type='redeem' AND appointment_id IS NOT NULL
+                       )::int AS coin_discounted_visits,
                        COALESCE(SUM(CASE WHEN transaction_type='earn' AND expires_at>now()
                          THEN amount-COALESCE((SELECT SUM(c.amount) FROM coin_lot_consumptions c
                            WHERE c.earn_transaction_id=coin_transactions.id),0) ELSE 0 END),0)::int AS balance
@@ -581,6 +589,37 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
                 (client["id"],),
             )
             coupon_rows = await cur.fetchall()
+            await cur.execute(
+                """
+                WITH coupon_lots AS (
+                  SELECT ws.id,
+                         COALESCE(ws.coins_awarded, 0)::bigint AS nominal,
+                         e.id AS earn_id,
+                         COALESCE(e.amount, ws.coins_awarded, 0)::bigint AS awarded,
+                         COALESCE(consumed.spent, 0)::bigint AS spent,
+                         COALESCE(e.expires_at, ws.coins_expire_at) AS expires_at
+                  FROM wheel_spins ws
+                  LEFT JOIN coin_transactions e
+                    ON e.wheel_spin_id = ws.id AND e.transaction_type = 'earn'
+                  LEFT JOIN LATERAL (
+                    SELECT SUM(c.amount) AS spent
+                    FROM coin_lot_consumptions c
+                    WHERE c.earn_transaction_id = e.id
+                  ) consumed ON TRUE
+                  WHERE ws.client_id = %s AND COALESCE(ws.coins_awarded, 0) > 0
+                )
+                SELECT COUNT(*)::int AS issued_count,
+                       COALESCE(SUM(nominal), 0)::bigint AS nominal_value_rub,
+                       COALESCE(SUM(spent), 0)::bigint AS coins_spent,
+                       COALESCE(SUM(GREATEST(awarded - spent, 0))
+                         FILTER (WHERE earn_id IS NOT NULL AND expires_at > now()), 0)::bigint
+                         AS coins_remaining,
+                       COUNT(*) FILTER (WHERE earn_id IS NULL)::int AS untracked_count
+                FROM coupon_lots
+                """,
+                (client["id"],),
+            )
+            coupon_totals = await cur.fetchone()
 
     coupons = []
     for row in coupon_rows:
@@ -601,11 +640,11 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
             "ledger_tracked": tracked_award is not None,
         })
     coupon_stats = {
-        "issued_count": len(coupons),
-        "nominal_value_rub": sum(item["nominal_rub"] for item in coupons),
-        "coins_spent": sum(item["coins_spent"] or 0 for item in coupons),
-        "coins_remaining": sum(item["coins_remaining"] or 0 for item in coupons),
-        "untracked_count": sum(not item["ledger_tracked"] for item in coupons),
+        "issued_count": coupon_totals["issued_count"],
+        "nominal_value_rub": coupon_totals["nominal_value_rub"],
+        "coins_spent": coupon_totals["coins_spent"],
+        "coins_remaining": coupon_totals["coins_remaining"],
+        "untracked_count": coupon_totals["untracked_count"],
     }
     return {
         "client": {
@@ -615,9 +654,14 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
         },
         "stats": {
             "visits_count": stats["visits_count"],
+            "paid_visits_count": stats["paid_visits_count"],
             "total_spent_rub": stats["total_spent_rub"],
+            "average_check_rub": round(stats["total_spent_rub"] / stats["paid_visits_count"])
+                if stats["paid_visits_count"] else 0,
             "last_visit_at": stats["last_visit_at"].isoformat() if stats["last_visit_at"] else None,
             "coins_earned": coins["earned"], "coins_spent": coins["spent"],
+            "appointment_discount_coins": coins["appointment_discount_coins"],
+            "coin_discounted_visits": coins["coin_discounted_visits"],
             "coin_balance": coins["balance"], "wheel_spins_count": spins["spins_count"],
         },
         "coupon_stats": coupon_stats,
