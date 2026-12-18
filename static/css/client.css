@@ -19,3 +19,10 @@
 .cabinet-back{width:100%;margin-bottom:14px}
 .error{color:#ff9eae}
 [hidden]{display:none!important}
+.wheel-pointer{width:0;height:0;margin:0 auto -2px;position:relative;z-index:2;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #dff8ff;filter:drop-shadow(0 0 8px #65cfff)}
+.wheel-disc{width:min(78vw,330px);aspect-ratio:1;margin:0 auto 24px;border-radius:50%;border:7px solid #b8eaff;background:conic-gradient(from -15deg,#0b3156 0deg 45deg,#28628c 45deg 90deg,#112b50 90deg 135deg,#3985ac 135deg 180deg,#0b3156 180deg 225deg,#28628c 225deg 270deg,#112b50 270deg 315deg,#3985ac 315deg 360deg);box-shadow:0 0 14px #61cfff,0 0 38px #1e6e9a;display:grid;place-items:center;transition:transform 4.8s cubic-bezier(.12,.72,.08,1)}
+.wheel-center{width:28%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#e7faff,#78c8ee);color:#08213b;font-weight:900;box-shadow:0 0 18px #9eeaff}
+.spin-button{width:100%;font-weight:800;border-color:#a6e4ff}
+.spin-button:disabled{opacity:.65;cursor:wait}
+.prize-coins{display:inline-block;margin-top:8px;color:#a6eaff;font-weight:800}
+.section-back{width:100%;margin-bottom:14px}
