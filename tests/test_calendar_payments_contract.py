@@ -105,3 +105,28 @@ def test_non_cash_wheel_prizes_do_not_award_money_coins():
     assert money_coupon_amount("Бесплатная SPA-процедура", "") == 0
     assert money_coupon_amount("Скидка 10%", "") == 0
     assert money_coupon_amount("Кератин 500 мл", "") == 0
+
+
+
+def test_money_coupon_analytics_counts_all_face_values():
+    from app.analytics import serialize_money_coupon_analytics
+    result = serialize_money_coupon_analytics({
+        "money_coupons_issued": 4,
+        "money_coupon_value_rub": 2250,
+        "average_money_coupon_rub": 562.5,
+    })
+    assert result["money_coupons_issued"] == 4
+    assert result["money_coupon_value_rub"] == 2250
+    assert result["average_money_coupon_rub"] == 562.5
+
+
+def test_money_coupon_analytics_handles_empty_period():
+    from app.analytics import serialize_money_coupon_analytics
+    result = serialize_money_coupon_analytics({
+        "money_coupons_issued": 0,
+        "money_coupon_value_rub": 0,
+        "average_money_coupon_rub": 0,
+    })
+    assert result["money_coupons_issued"] == 0
+    assert result["money_coupon_value_rub"] == 0
+    assert result["average_money_coupon_rub"] == 0
