@@ -223,7 +223,7 @@ async def reschedule_appointment(appointment_id: int, payload: AppointmentResche
     async with await get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
-                await cur.execute("SELECT id, status, starts_at, ends_at FROM appointments WHERE id=%s FOR UPDATE", (appointment_id,))
+                await cur.execute("SELECT a.id, a.status, a.starts_at, a.ends_at, c.telegram_id FROM appointments a JOIN clients c ON c.id=a.client_id WHERE a.id=%s FOR UPDATE OF a", (appointment_id,))
                 appointment = await cur.fetchone()
                 if not appointment:
                     raise HTTPException(status_code=404, detail="Appointment not found")
@@ -244,3 +244,19 @@ async def reschedule_appointment(appointment_id: int, payload: AppointmentResche
                 updated = await cur.fetchone()
                 await cur.execute("INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id) VALUES (%s, 'reschedule', 'appointment', %s)", (admin["telegram_id"], appointment_id))
     return {"appointment": {"id": updated["id"], "starts_at": updated["starts_at"].isoformat(), "ends_at": updated["ends_at"].isoformat()}}
+
+
+@router.get("/appointments/{appointment_id}/reschedule-slots")
+async def reschedule_slots(appointment_id: int, day: date = Query(alias="date"), admin: dict = Depends(require_admin)):
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute("SELECT starts_at, ends_at, status FROM appointments WHERE id=%s", (appointment_id,))
+            appointment = await cur.fetchone()
+            if not appointment:
+                raise HTTPException(status_code=404, detail="Appointment not found")
+            if appointment["status"] not in {"pending", "confirmed"}:
+                raise HTTPException(status_code=409, detail="Only active appointments can be rescheduled")
+            duration = appointment["ends_at"] - appointment["starts_at"]
+            await cur.execute("SELECT s.id, s.starts_at FROM booking_slots s WHERE s.is_available=TRUE AND s.starts_at::date=%s AND s.starts_at>now() AND s.ends_at>=s.starts_at+%s AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.id<>%s AND a.starts_at<s.starts_at+%s AND a.ends_at>s.starts_at AND a.status IN ('pending','confirmed')) ORDER BY s.starts_at", (day,duration,appointment_id,duration))
+            rows = await cur.fetchall()
+    return {"slots": [{"id": row["id"], "starts_at": row["starts_at"].isoformat()} for row in rows]}
