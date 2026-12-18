@@ -46,6 +46,11 @@ def money_coupon_amount(title: str, description: str) -> int:
     return max(values, default=0)
 
 
+def is_500_rub_coupon(title: str, description: str) -> bool:
+    """Backward-compatible helper for legacy 500 RUB coupon contract tests."""
+    return money_coupon_amount(title, description) >= 500
+
+
 @router.get("/api/client/profile")
 async def client_profile(auth: dict = Depends(require_telegram_user)):
     async with await get_connection() as conn:
