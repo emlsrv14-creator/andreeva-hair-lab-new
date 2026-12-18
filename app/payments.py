@@ -217,12 +217,13 @@ async def redeem_coins(payload: CoinRedeem, auth: dict = Depends(require_telegra
                 await cur.execute(
                     """
                     INSERT INTO coin_transactions
-                      (client_id, transaction_type, amount, balance_effect,
+                      (client_id, appointment_id, transaction_type, amount, balance_effect,
                        created_by_telegram_id, description)
-                    VALUES (%s, 'redeem', %s, %s, %s, %s)
+                    VALUES (%s, %s, 'redeem', %s, %s, %s, %s)
                     RETURNING id
                     """,
-                    (client["id"], -payload.amount, -payload.amount, auth["telegram_id"], payload.description),
+                    (client["id"], payload.appointment_id, -payload.amount, -payload.amount,
+                     auth["telegram_id"], payload.description),
                 )
                 redemption = await cur.fetchone()
 
