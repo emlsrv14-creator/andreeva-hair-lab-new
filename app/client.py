@@ -1,3 +1,4 @@
+import logging
 import random
 import re
 from datetime import datetime, timezone
@@ -10,6 +11,8 @@ from app.auth import require_telegram_user
 from app.bonuses import calculate_coupon_coin_balance, coin_expiry_date
 from app.config import settings
 from app.database import get_connection
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["client-cabinet-and-wheel"])
 
