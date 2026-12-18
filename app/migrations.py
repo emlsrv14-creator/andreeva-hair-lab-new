@@ -95,17 +95,31 @@ async def run_migrations() -> list[str]:
                 ledger_is_empty = (await cur.fetchone())[0] == 0
 
                 if ledger_is_empty:
-                    await _verify_existing_schema(cur)
-                    for path in migrations:
-                        if is_legacy_migration(path):
-                            await cur.execute(
-                                """
-                                INSERT INTO schema_migrations (version, filename)
-                                VALUES (%s, %s)
-                                ON CONFLICT (version) DO NOTHING
-                                """,
-                                (path.name, path.name),
-                            )
+                    # A truly empty database must receive the complete schema
+                    # from migration 001 onward. Only an already-populated
+                    # legacy database may be baselined after schema verification.
+                    await cur.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM information_schema.tables
+                        WHERE table_schema = current_schema()
+                          AND table_type = 'BASE TABLE'
+                          AND table_name <> 'schema_migrations'
+                        """
+                    )
+                    existing_table_count = (await cur.fetchone())[0]
+                    if existing_table_count > 0:
+                        await _verify_existing_schema(cur)
+                        for path in migrations:
+                            if is_legacy_migration(path):
+                                await cur.execute(
+                                    """
+                                    INSERT INTO schema_migrations (version, filename)
+                                    VALUES (%s, %s)
+                                    ON CONFLICT (version) DO NOTHING
+                                    """,
+                                    (path.name, path.name),
+                                )
 
                 for path in migrations:
                     if is_legacy_migration(path):
