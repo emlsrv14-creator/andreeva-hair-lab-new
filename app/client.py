@@ -130,6 +130,41 @@ async def client_profile(auth: dict = Depends(require_telegram_user)):
 
 
 
+class AdminClientNoteCreate(BaseModel):
+    note: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/admin/clients/{telegram_id}/notes")
+async def create_admin_client_note(
+    telegram_id: int,
+    payload: AdminClientNoteCreate,
+    admin: dict = Depends(require_admin),
+):
+    note = payload.note.strip()
+    if not note:
+        raise HTTPException(status_code=422, detail="Note cannot be empty")
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                INSERT INTO client_admin_notes (client_id, admin_telegram_id, note)
+                SELECT id, %s, %s FROM clients WHERE telegram_id=%s
+                RETURNING id, note, created_at, admin_telegram_id
+                """,
+                (admin["telegram_id"], note, telegram_id),
+            )
+            row = await cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Client not found")
+    return {
+        "note": {
+            "id": row["id"], "note": row["note"],
+            "created_at": row["created_at"].isoformat(),
+            "admin_telegram_id": row["admin_telegram_id"],
+        }
+    }
+
+
 class MarketingConsentUpdate(BaseModel):
     enabled: bool
 
@@ -706,6 +741,17 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
             spins = await cur.fetchone()
             await cur.execute(
                 """
+                SELECT id, note, created_at, admin_telegram_id
+                FROM client_admin_notes
+                WHERE client_id=%s
+                ORDER BY created_at DESC
+                LIMIT 100
+                """,
+                (client["id"],),
+            )
+            admin_note_rows = await cur.fetchall()
+            await cur.execute(
+                """
                 SELECT transaction_type, amount, description, created_at, expires_at,
                        appointment_id, wheel_spin_id
                 FROM coin_transactions
@@ -816,6 +862,11 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
         },
         "coupon_stats": coupon_stats,
         "money_coupons": coupons,
+        "admin_notes": [{
+            "id": row["id"], "note": row["note"],
+            "created_at": row["created_at"].isoformat(),
+            "admin_telegram_id": row["admin_telegram_id"],
+        } for row in admin_note_rows],
         "coin_history": [{
             "type": row["transaction_type"],
             "amount": row["amount"],
