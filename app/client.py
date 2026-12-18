@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from uuid import UUID
 
 from app.auth import require_telegram_user
 from app.bonuses import coin_expiry_date
@@ -16,6 +17,10 @@ async def require_admin(auth: dict = Depends(require_telegram_user)) -> dict:
     if auth["telegram_id"] not in settings.admin_ids:
         raise HTTPException(status_code=403, detail="Administrator access required")
     return auth
+
+
+class WheelSpinRequest(BaseModel):
+    request_id: UUID
 
 
 class AdminCoinAdjustment(BaseModel):
@@ -193,7 +198,7 @@ async def adjust_client_coins(
 
 
 @router.post("/api/wheel/spins", status_code=201)
-async def spin_wheel(auth: dict = Depends(require_telegram_user)):
+async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_telegram_user)):
     user = auth["user"]
     now = datetime.now(timezone.utc)
     async with await get_connection() as conn:
@@ -216,6 +221,29 @@ async def spin_wheel(auth: dict = Depends(require_telegram_user)):
                 client = await cur.fetchone()
                 await cur.execute(
                     """
+                    SELECT ws.id AS spin_id, ws.prize_id, ws.prize_title_snapshot,
+                           ws.coins_awarded, ws.coins_expire_at,
+                           COALESCE(wp.description, '') AS prize_description,
+                           COALESCE(wp.color, '#8edcff') AS prize_color
+                    FROM wheel_spins ws
+                    LEFT JOIN wheel_prizes wp ON wp.id = ws.prize_id
+                    WHERE ws.client_id = %s AND ws.request_id = %s
+                    """,
+                    (client["id"], payload.request_id),
+                )
+                existing = await cur.fetchone()
+                if existing:
+                    return {
+                        "spin_id": existing["spin_id"],
+                        "prize": {"id": existing["prize_id"], "title": existing["prize_title_snapshot"],
+                                  "description": existing["prize_description"], "color": existing["prize_color"]},
+                        "coins_awarded": existing["coins_awarded"],
+                        "coins_expire_at": existing["coins_expire_at"].isoformat() if existing["coins_expire_at"] else None,
+                        "replayed": True,
+                    }
+
+                await cur.execute(
+                    """
                     SELECT id, title, description, color, weight
                     FROM wheel_prizes
                     WHERE is_active=TRUE AND weight>0
@@ -235,11 +263,11 @@ async def spin_wheel(auth: dict = Depends(require_telegram_user)):
                 )
                 await cur.execute(
                     """
-                    INSERT INTO wheel_spins (client_id, prize_id, prize_title_snapshot)
-                    VALUES (%s, %s, %s)
+                    INSERT INTO wheel_spins (client_id, prize_id, prize_title_snapshot, request_id)
+                    VALUES (%s, %s, %s, %s)
                     RETURNING id, created_at
                     """,
-                    (client["id"], prize["id"], prize["title"]),
+                    (client["id"], prize["id"], prize["title"], payload.request_id),
                 )
                 spin = await cur.fetchone()
 
@@ -259,10 +287,15 @@ async def spin_wheel(auth: dict = Depends(require_telegram_user)):
                     )
                 else:
                     expiry = None
+                await cur.execute(
+                    "UPDATE wheel_spins SET coins_awarded = %s, coins_expire_at = %s WHERE id = %s",
+                    (coins_awarded, expiry, spin["id"]),
+                )
     return {
         "spin_id": spin["id"],
         "prize": {"id": prize["id"], "title": prize["title"],
                   "description": prize["description"], "color": prize["color"]},
         "coins_awarded": coins_awarded,
         "coins_expire_at": expiry.isoformat() if expiry else None,
+        "replayed": False,
     }
