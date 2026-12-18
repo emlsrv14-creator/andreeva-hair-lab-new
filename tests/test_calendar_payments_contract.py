@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.admin import SlotCreate, AppointmentStatusUpdate, AppointmentReschedule, router as admin_router
 from app.bonuses import calculate_earned_coins
+from app.client import router as client_router
 
 
 def test_admin_slot_requires_timezone_aware_datetimes():
@@ -30,3 +31,9 @@ def test_reschedule_routes_are_registered():
     paths = {route.path for route in admin_router.routes}
     assert "/api/admin/appointments/{appointment_id}/reschedule" in paths
     assert "/api/admin/appointments/{appointment_id}/reschedule-slots" in paths
+
+
+def test_admin_crm_routes_are_registered():
+    paths = {route.path for route in client_router.routes}
+    assert "/api/admin/clients/search" in paths
+    assert "/api/admin/clients/{telegram_id}/summary" in paths
