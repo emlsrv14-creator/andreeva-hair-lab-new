@@ -60,6 +60,44 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
 
+  let wheelPrizesLoaded = false;
+
+  async function loadWheelPrizes() {
+    if (wheelPrizesLoaded) return;
+    const sectors = document.getElementById("wheel-sectors");
+    if (!sectors || !wheelDisc) return;
+    try {
+      const data = await api("/api/wheel/prizes");
+      const prizes = (data.prizes || []).filter(prize => prize && prize.title);
+      if (!prizes.length) {
+        sectors.innerHTML = "";
+        wheelResult.textContent = "Сейчас нет доступных призов. Загляните позже.";
+        return;
+      }
+      const step = 360 / prizes.length;
+      const stops = [];
+      prizes.forEach((prize, index) => {
+        const start = index * step;
+        const end = (index + 1) * step;
+        const color = /^#[0-9a-f]{6}$/i.test(prize.color || "") ? prize.color : "#8e62aa";
+        stops.push(color + " " + start + "deg " + end + "deg");
+      });
+      wheelDisc.style.setProperty("--wheel-sectors-gradient",
+        "conic-gradient(from " + (-step / 2) + "deg," + stops.join(",") + ")");
+      sectors.innerHTML = prizes.map((prize, index) => {
+        const angle = index * step;
+        const radius = prizes.length > 10 ? 34 : prizes.length > 7 ? 32 : 30;
+        return '<span class="wheel-sector-label" style="--sector-angle:' + angle +
+          'deg;--sector-radius:' + radius + '%">' + esc(prize.title) + '</span>';
+      }).join("");
+      wheelDisc.dataset.prizeCount = String(prizes.length);
+      wheelDisc.classList.add("has-sectors");
+      wheelPrizesLoaded = true;
+    } catch (error) {
+      wheelResult.textContent = "Не удалось загрузить призы: " + (error.message || "ошибка");
+    }
+  }
+
   function selectedServices() {
     return [...bookingServices.querySelectorAll("input[name=service]:checked")]
       .map(input => services.find(service => service.id === Number(input.value))).filter(Boolean);
@@ -321,4 +359,5 @@
   document.getElementById("cabinet-back")?.addEventListener("click", () => show("home"));
   spinButton?.addEventListener("click", spin);
   show("prizes");
+  loadWheelPrizes();
 })();
