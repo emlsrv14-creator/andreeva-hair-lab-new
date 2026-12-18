@@ -5,7 +5,7 @@ from app.admin import SlotCreate, AppointmentStatusUpdate
 
 
 def test_appointment_create_requires_positive_slot():
-    payload = AppointmentCreate(slot_id=4, note="Первый визит")
+    payload = AppointmentCreate(slot_id=4, service_ids=[1], note="Первый визит")
     assert payload.slot_id == 4
 
 
