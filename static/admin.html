@@ -534,7 +534,8 @@
   document.querySelectorAll("[data-analytics-period]").forEach(button=>button.addEventListener("click",()=>{
     analyticsPeriod=button.dataset.analyticsPeriod;
     document.querySelectorAll("[data-analytics-period]").forEach(x=>x.classList.toggle("active",x===button));
-    loadAnalytics();
+    loadMoneyCoupons();
+  loadAnalytics();
     loadExpenses();
   }));
   $("analytics-refresh").addEventListener("click",() => {loadAnalytics();loadExpenses();});
