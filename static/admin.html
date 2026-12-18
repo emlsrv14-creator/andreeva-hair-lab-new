@@ -76,7 +76,15 @@
     <div class="section-heading"><h2>Клиентская база</h2><button id="crm-refresh" type="button">Обновить</button></div>
     <label for="crm-query">Поиск по имени, username или Telegram ID</label>
     <input id="crm-query" type="search" maxlength="100" placeholder="Например, @username или 123456789">
-    <button id="crm-search" type="button">Найти клиента</button>
+    <label for="crm-segment">Сегмент клиентов</label>
+    <select id="crm-segment" class="crm-segment-select">
+      <option value="all">Все клиенты</option>
+      <option value="new">Новые · без посещений</option>
+      <option value="regular">Постоянные · 3+ посещения за 90 дней</option>
+      <option value="vip">VIP · от 30 000 ₽ за всё время</option>
+      <option value="return">Пора вернуть · нет визитов 60+ дней</option>
+    </select>
+    <button id="crm-search" type="button">Показать клиентов</button>
     <div id="crm-results"><p class="muted">Введите данные для поиска.</p></div>
     <div id="crm-detail"></div>
   </section>
@@ -258,15 +266,18 @@
     $("crm-results").textContent = "Ищем клиентов…";
     $("crm-detail").innerHTML = "";
     try {
-      const data = await api("/api/admin/clients/search?q="+encodeURIComponent(query));
+      const segment = $("crm-segment").value;
+      const data = await api("/api/admin/clients/search?q="+encodeURIComponent(query)+"&segment="+encodeURIComponent(segment));
       const clients = data.clients || [];
+      const segmentLabels={new:"Новый",regular:"Постоянный",vip:"VIP",return:"Пора вернуть"};
       $("crm-results").innerHTML = clients.length ? clients.map(c =>
         '<button type="button" class="crm-client" data-crm-client="'+c.telegram_id+'">' +
         '<b>'+esc([c.first_name,c.last_name].filter(Boolean).join(" ") || "Клиент")+'</b>' +
         '<span>'+(c.username ? '@'+esc(c.username)+' · ' : '')+(c.phone ? esc(c.phone)+' · ' : '')+'Telegram ID: '+c.telegram_id+'</span>' +
-        '<small>Посещений: '+c.visits_count+' · Потрачено: '+Number(c.total_spent_rub).toLocaleString("ru-RU")+' ₽ · Баланс: '+c.coin_balance+' коинов</small>' +
+        '<span class="crm-segment-tags">'+(c.segments||[]).map(tag=>'<i class="crm-segment-tag crm-segment-'+tag+'">'+segmentLabels[tag]+'</i>').join("")+'</span>'+
+        '<small>Посещений: '+c.visits_count+' · За 90 дней: '+c.recent_visits_count+' · Потрачено: '+Number(c.total_spent_rub).toLocaleString("ru-RU")+' ₽ · Баланс: '+c.coin_balance+' коинов</small>' +
         '</button>'
-      ).join("") : '<p class="muted">Клиенты не найдены.</p>';
+      ).join("") : '<p class="muted">В этом сегменте клиентов не найдено.</p>';
     } catch(e) { $("crm-results").textContent = e.message; }
   }
 
