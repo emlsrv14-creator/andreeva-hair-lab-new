@@ -427,7 +427,7 @@ async def adjust_client_coins(
 
 
 @router.get("/api/wheel/prizes")
-async def public_wheel_prizes(auth: dict = Depends(require_telegram_user)):
+async def public_wheel_prizes():
     """Return the active, currently eligible prizes used to draw the client wheel."""
     async with await get_connection() as conn:
         async with conn.cursor() as cur:
