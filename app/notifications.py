@@ -52,3 +52,12 @@ async def notify_client_appointment_status(*, telegram_id: int, appointment_id: 
         + (f"\nКомментарий мастера: {admin_note}" if admin_note else "")
     )
     await _send(telegram_id, message)
+
+
+async def notify_client_appointment_rescheduled(*, telegram_id: int, appointment_id: int, old_starts_at: datetime, new_starts_at: datetime) -> None:
+    message = (
+        "🔄 Ваша запись ANDREEVA HAIR LAB перенесена.\n"
+        f"Запись №{appointment_id}\nБыло: {_format_time(old_starts_at)}\n"
+        f"Новое время: {_format_time(new_starts_at)}"
+    )
+    await _send(telegram_id, message)
