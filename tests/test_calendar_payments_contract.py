@@ -39,7 +39,7 @@ def test_admin_crm_routes_are_registered():
     assert "/api/admin/clients/search" in paths
     assert "/api/admin/clients/{telegram_id}/summary" in paths
 
- 
+
 def test_client_search_accepts_username_with_at_prefix():
     assert normalize_client_search_query("  @HairLab  ") == "HairLab"
 
