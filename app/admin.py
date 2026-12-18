@@ -142,10 +142,16 @@ async def list_appointments(
                 """
                 SELECT a.id, a.starts_at, a.ends_at, a.status, a.client_note, a.admin_note,
                        c.telegram_id, c.telegram_username, c.first_name, c.last_name,
-                       COALESCE(SUM(p.actual_amount_rub), 0) AS actual_paid_rub
+                       COALESCE(MAX(p.actual_amount_rub), 0) AS actual_paid_rub,
+                       COALESCE(json_agg(json_build_object(
+                         'name', aps.service_name_snapshot,
+                         'price_rub', aps.price_snapshot_rub,
+                         'duration_minutes', aps.duration_snapshot_minutes
+                       )) FILTER (WHERE aps.appointment_id IS NOT NULL), '[]'::json) AS services
                 FROM appointments a
                 JOIN clients c ON c.id = a.client_id
                 LEFT JOIN payments p ON p.appointment_id = a.id
+                LEFT JOIN appointment_services aps ON aps.appointment_id = a.id
                 WHERE a.starts_at >= %s AND a.starts_at < %s
                   AND (%s IS NULL OR a.status = %s)
                 GROUP BY a.id, c.id
@@ -160,7 +166,7 @@ async def list_appointments(
         "client_note": r["client_note"], "admin_note": r["admin_note"],
         "client": {"telegram_id": r["telegram_id"], "username": r["telegram_username"],
                    "first_name": r["first_name"], "last_name": r["last_name"]},
-        "actual_paid_rub": r["actual_paid_rub"]
+        "actual_paid_rub": r["actual_paid_rub"], "services": r["services"]
     } for r in rows]}
 
 
