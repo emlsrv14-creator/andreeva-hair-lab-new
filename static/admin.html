@@ -90,6 +90,25 @@
   </section>
 
 
+  <section class="admin-status marketing-panel">
+    <div class="section-heading"><h2>Рассылка клиентам</h2></div>
+    <p class="muted">Сообщения получают только клиенты, которые включили согласие в личном кабинете.</p>
+    <label for="marketing-segment">Сегмент получателей</label>
+    <select id="marketing-segment">
+      <option value="all">Все согласившиеся клиенты</option>
+      <option value="new">Новые</option>
+      <option value="regular">Постоянные</option>
+      <option value="vip">VIP</option>
+      <option value="return">Пора вернуть</option>
+    </select>
+    <label for="marketing-message">Текст сообщения</label>
+    <textarea id="marketing-message" rows="5" maxlength="4000" placeholder="Напиши текст сообщения…"></textarea>
+    <button id="marketing-preview" type="button" class="secondary">Проверить получателей</button>
+    <div id="marketing-preview-result" class="muted" aria-live="polite"></div>
+    <button id="marketing-send" type="button" disabled>Отправить рассылку</button>
+    <div id="marketing-send-result" class="muted" aria-live="polite"></div>
+  </section>
+
   <section class="admin-status coupon-ledger-panel">
     <div class="section-heading">
       <h2>Денежные купоны</h2>
@@ -438,6 +457,49 @@
   });
 
 
+
+
+  let marketingPreview = null;
+  $("marketing-preview").addEventListener("click", async () => {
+    const message = $("marketing-message").value.trim();
+    const segment = $("marketing-segment").value;
+    const result = $("marketing-preview-result");
+    $("marketing-send").disabled = true;
+    marketingPreview = null;
+    if (!message) { result.textContent = "Сначала напиши текст сообщения."; return; }
+    result.textContent = "Проверяем список получателей…";
+    try {
+      const preview = await api("/api/admin/marketing/preview", {
+        method:"POST", body:JSON.stringify({segment,message})
+      });
+      marketingPreview = {segment, message, eligible:preview.eligible_count};
+      result.textContent = "Получателей с включённым согласием: " + preview.eligible_count +
+        ". Отправка начнётся только после отдельного подтверждения.";
+      $("marketing-send").disabled = preview.eligible_count === 0;
+    } catch(e) { result.textContent = e.message; }
+  });
+  $("marketing-send").addEventListener("click", async () => {
+    const message = $("marketing-message").value.trim();
+    const segment = $("marketing-segment").value;
+    if (!marketingPreview || marketingPreview.message !== message ||
+        marketingPreview.segment !== segment || marketingPreview.eligible < 1) {
+      $("marketing-preview-result").textContent = "Сначала заново проверь получателей.";
+      $("marketing-send").disabled = true;
+      return;
+    }
+    if (!confirm("Отправить сообщение "+marketingPreview.eligible+" клиентам?")) return;
+    $("marketing-send").disabled = true;
+    $("marketing-send-result").textContent = "Отправляем…";
+    try {
+      const result = await api("/api/admin/marketing/send", {
+        method:"POST", body:JSON.stringify({segment,message})
+      });
+      $("marketing-send-result").textContent = "Готово. Отправлено: "+result.sent+
+        ", ошибок: "+result.failed+".";
+      marketingPreview = null;
+      $("marketing-preview-result").textContent = "Для следующей рассылки проверь получателей заново.";
+    } catch(e) { $("marketing-send-result").textContent = e.message; }
+  });
 
   let analyticsPeriod = "month";
   const analyticsLabels = {day:"Сегодня",week:"Эта неделя",month:"Этот месяц"};
