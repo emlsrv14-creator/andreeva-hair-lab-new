@@ -289,12 +289,18 @@
       $("crm-detail").innerHTML =
         '<section class="crm-detail-card"><h3>'+esc(name)+'</h3><p>'+(c.username?'@'+esc(c.username)+' · ':'')+(c.phone?esc(c.phone)+' · ':'')+'Telegram ID: '+c.telegram_id+'</p>'+
         '<div class="crm-stats">'+
-        '<div><b>'+s.visits_count+'</b><small>Посещений</small></div>'+
-        '<div><b>'+Number(s.total_spent_rub).toLocaleString("ru-RU")+' ₽</b><small>Потрачено</small></div>'+
-        '<div><b>'+s.coin_balance+'</b><small>Баланс коинов</small></div>'+
-        '<div><b>'+s.coins_earned+'</b><small>Заработано</small></div>'+
-        '<div><b>'+s.coins_spent+'</b><small>Списано</small></div>'+
-        '<div><b>'+s.wheel_spins_count+'</b><small>Розыгрышей</small></div></div>'+
+        '<div class="crm-stat-primary"><b>'+s.visits_count+'</b><small>Всего посещений</small></div>'+
+        '<div class="crm-stat-primary"><b>'+Number(s.total_spent_rub).toLocaleString("ru-RU")+' ₽</b><small>Фактически оплачено</small></div>'+
+        '<div class="crm-stat-primary"><b>'+Number(s.average_check_rub).toLocaleString("ru-RU")+' ₽</b><small>Средний чек · '+s.paid_visits_count+' оплат</small></div>'+
+        '<div><b>'+Number(s.appointment_discount_coins).toLocaleString("ru-RU")+' ₽</b><small>Скидка коинами</small></div>'+
+        '<div><b>'+s.coin_discounted_visits+'</b><small>Посещений со скидкой</small></div>'+
+        '<div><b>'+Number(data.coupon_stats.issued_count).toLocaleString("ru-RU")+'</b><small>Денежных купонов выиграно</small></div>'+
+        '<div><b>'+Number(data.coupon_stats.nominal_value_rub).toLocaleString("ru-RU")+' ₽</b><small>Номинал купонов</small></div>'+
+        '<div><b>'+Number(data.coupon_stats.coins_spent).toLocaleString("ru-RU")+'</b><small>Коинов из купонов потрачено</small></div>'+
+        '<div><b>'+s.coin_balance+'</b><small>Текущий баланс коинов</small></div>'+
+        '<div><b>'+s.coins_earned+'</b><small>Всего заработано коинов</small></div>'+
+        '<div><b>'+s.coins_spent+'</b><small>Всего списано коинов</small></div>'+
+        '<div><b>'+s.wheel_spins_count+'</b><small>Всего розыгрышей</small></div></div>'+
         '<p class="muted">Последний визит: '+(s.last_visit_at?new Date(s.last_visit_at).toLocaleString("ru-RU"):"ещё не было")+'</p>'+
         '<h4>Популярные процедуры</h4>'+services+
         '<h4>Денежные купоны с колеса</h4>'+
