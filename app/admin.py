@@ -212,3 +212,35 @@ async def update_appointment_status(
         starts_at=appointment["starts_at"], status=updated["status"], admin_note=payload.admin_note,
     )
     return {"appointment": {"id": updated["id"], "status": updated["status"]}}
+
+
+class AppointmentReschedule(BaseModel):
+    new_slot_id: int = Field(gt=0)
+
+
+@router.patch("/appointments/{appointment_id}/reschedule")
+async def reschedule_appointment(appointment_id: int, payload: AppointmentReschedule, admin: dict = Depends(require_admin)):
+    async with await get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute("SELECT id, status, starts_at, ends_at FROM appointments WHERE id=%s FOR UPDATE", (appointment_id,))
+                appointment = await cur.fetchone()
+                if not appointment:
+                    raise HTTPException(status_code=404, detail="Appointment not found")
+                if appointment["status"] not in {"pending", "confirmed"}:
+                    raise HTTPException(status_code=409, detail="Only active appointments can be rescheduled")
+                await cur.execute("SELECT id, starts_at, ends_at, is_available FROM booking_slots WHERE id=%s FOR UPDATE", (payload.new_slot_id,))
+                slot = await cur.fetchone()
+                if not slot or not slot["is_available"]:
+                    raise HTTPException(status_code=409, detail="Selected slot is unavailable")
+                duration = appointment["ends_at"] - appointment["starts_at"]
+                new_end = slot["starts_at"] + duration
+                if slot["starts_at"] <= datetime.now(slot["starts_at"].tzinfo) or new_end > slot["ends_at"]:
+                    raise HTTPException(status_code=409, detail="Selected slot cannot fit appointment")
+                await cur.execute("SELECT id FROM appointments WHERE id<>%s AND starts_at<%s AND ends_at>%s AND status IN ('pending','confirmed') FOR UPDATE", (appointment_id, new_end, slot["starts_at"]))
+                if await cur.fetchone():
+                    raise HTTPException(status_code=409, detail="Selected time overlaps another appointment")
+                await cur.execute("UPDATE appointments SET slot_id=%s, starts_at=%s, ends_at=%s, updated_at=now() WHERE id=%s RETURNING id, starts_at, ends_at", (slot["id"], slot["starts_at"], new_end, appointment_id))
+                updated = await cur.fetchone()
+                await cur.execute("INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id) VALUES (%s, 'reschedule', 'appointment', %s)", (admin["telegram_id"], appointment_id))
+    return {"appointment": {"id": updated["id"], "starts_at": updated["starts_at"].isoformat(), "ends_at": updated["ends_at"].isoformat()}}
