@@ -254,6 +254,44 @@
   });
 
 
+  let analyticsPeriod = "month";
+  const analyticsLabels = {day:"Сегодня",week:"Эта неделя",month:"Этот месяц"};
+  async function loadAnalytics() {
+    $("analytics-error").textContent = "";
+    $("analytics-range").textContent = "Загружаем статистику…";
+    try {
+      const data = await api("/api/admin/analytics?period="+analyticsPeriod);
+      const m = data.metrics;
+      $("analytics-range").textContent = analyticsLabels[data.period]+" · "+new Date(data.from).toLocaleDateString("ru-RU")+" — "+new Date(new Date(data.to).getTime()-1).toLocaleDateString("ru-RU");
+      const cards = [
+        ["Выручка",Number(m.revenue_rub).toLocaleString("ru-RU")+" ₽"],
+        ["Завершённые визиты",m.completed_visits],
+        ["Средний чек",Number(m.average_check_rub).toLocaleString("ru-RU")+" ₽"],
+        ["Новые клиенты",m.new_clients],
+        ["Повторные клиенты",m.returning_clients],
+        ["Оплаченных визитов",m.paid_visits],
+        ["Начислено коинов",m.coins_earned],
+        ["Списано коинов",m.coins_spent],
+        ["Выдано купонов 500 ₽",m.coupons_500_issued]
+      ];
+      $("analytics-metrics").innerHTML=cards.map(x=>'<article class="analytics-stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join("");
+      const services=data.popular_services||[];
+      $("analytics-services").innerHTML=services.length?services.map(s=>'<div class="analytics-row"><span>'+esc(s.name)+'</span><b>'+s.visits+'</b><small>'+Number(s.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</small></div>').join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
+      const trend=data.revenue_trend||[], max=Math.max(1,...trend.map(x=>Number(x.revenue_rub)));
+      $("analytics-trend").innerHTML=trend.length?trend.map(x=>{
+        const date=new Date(x.label);
+        const label=analyticsPeriod==="day"?date.toLocaleTimeString("ru-RU",{hour:"2-digit"}):date.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
+        return '<div class="trend-row"><span>'+label+'</span><div class="trend-track"><i style="width:'+Math.max(2,Number(x.revenue_rub)/max*100)+'%"></i></div><b>'+Number(x.revenue_rub).toLocaleString("ru-RU")+' ₽</b></div>';
+      }).join(""):'<p class="muted">Оплат за этот период пока нет.</p>';
+    } catch(e) { $("analytics-range").textContent="Не удалось загрузить статистику"; $("analytics-error").textContent=e.message; }
+  }
+  document.querySelectorAll("[data-analytics-period]").forEach(button=>button.addEventListener("click",()=>{
+    analyticsPeriod=button.dataset.analyticsPeriod;
+    document.querySelectorAll("[data-analytics-period]").forEach(x=>x.classList.toggle("active",x===button));
+    loadAnalytics();
+  }));
+  $("analytics-refresh").addEventListener("click",loadAnalytics);
+
   const monthInput = $("calendar-month");
   const slotDate = $("slot-date");
   const today = new Date();
@@ -344,7 +382,7 @@
   $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);loadCalendar();});
   monthInput.addEventListener("change",loadCalendar);
 
-  loadPrizes(); loadSpins();
+  loadAnalytics();\n  loadPrizes(); loadSpins();
   loadCalendar();
 })();
 </script>
