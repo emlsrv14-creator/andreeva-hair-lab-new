@@ -208,10 +208,10 @@
           '<div class="calendar-actions">'+
           (a.status==="pending" ? '<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>' : '')+
           (["pending","confirmed"].includes(a.status) ? '<button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
-          (a.status==="completed" ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : '')+
+          (a.status==="completed" && a.actual_paid_rub === null ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : (a.actual_paid_rub !== null ? '<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>' : ''))+
           '</div>'
         ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
-        return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a ? a.status : (s.is_available?"free":"closed"))+'">'+status+'</span>'+(a ? '<b>'+esc(client)+'</b><small>Telegram ID: '+a.telegram_id+'</small>' : '')+'</div>'+actions+'</article>';
+        return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a ? a.status : (s.is_available?"free":"closed"))+'">'+status+'</span>'+(a ? '<b>'+esc(client)+'</b><small>'+esc(a.service_names || '')+'</small><small>Telegram ID: '+a.telegram_id+'</small>' : '')+'</div>'+actions+'</article>';
       }).join("") : '<p class="muted">В этом месяце пока нет окон и записей.</p>';
     } catch(e) { $("calendar-list").textContent = "Не удалось загрузить календарь: "+e.message; }
   }
