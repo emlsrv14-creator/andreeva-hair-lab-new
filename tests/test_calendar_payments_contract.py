@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.admin import SlotCreate, AppointmentStatusUpdate, AppointmentReschedule, router as admin_router
 from app.bonuses import calculate_earned_coins
-from app.client import router as client_router
+from app.client import router as client_router, normalize_client_search_query
 
 
 def test_admin_slot_requires_timezone_aware_datetimes():
@@ -37,3 +37,12 @@ def test_admin_crm_routes_are_registered():
     paths = {route.path for route in client_router.routes}
     assert "/api/admin/clients/search" in paths
     assert "/api/admin/clients/{telegram_id}/summary" in paths
+
+ 
+def test_client_search_accepts_username_with_at_prefix():
+    assert normalize_client_search_query("  @HairLab  ") == "HairLab"
+
+
+def test_client_search_keeps_name_and_telegram_id_queries():
+    assert normalize_client_search_query("  Иван  ") == "Иван"
+    assert normalize_client_search_query("123456789") == "123456789"
