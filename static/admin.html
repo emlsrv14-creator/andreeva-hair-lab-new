@@ -81,6 +81,35 @@
     <div id="crm-detail"></div>
   </section>
 
+
+  <section class="admin-status coupon-ledger-panel">
+    <div class="section-heading">
+      <h2>Денежные купоны</h2>
+      <button id="money-coupons-refresh" type="button" class="secondary">Обновить</button>
+    </div>
+    <p class="muted">Общий журнал денежных выигрышей с колеса. Выбери купон, чтобы открыть карточку клиента.</p>
+    <label for="money-coupons-query">Поиск по клиенту, Telegram ID или названию купона</label>
+    <input id="money-coupons-query" type="search" maxlength="100" placeholder="Имя, @username, Telegram ID или номинал">
+    <label for="money-coupons-status">Статус купона</label>
+    <select id="money-coupons-status">
+      <option value="all">Все купоны</option>
+      <option value="available">Доступен</option>
+      <option value="partially_used">Использован частично</option>
+      <option value="used">Израсходован</option>
+      <option value="expired">Истёк</option>
+      <option value="untracked">Старые без детализации</option>
+    </select>
+    <div id="money-coupons-stats" class="analytics-metrics"></div>
+    <div id="money-coupons-results"><p class="muted">Загружаем денежные купоны…</p></div>
+    <div class="section-heading">
+      <button id="money-coupons-prev" type="button" class="secondary" disabled>← Назад</button>
+      <small id="money-coupons-page" class="muted">Страница 1</small>
+      <button id="money-coupons-next" type="button" class="secondary" disabled>Далее →</button>
+    </div>
+    <p id="money-coupons-message" role="status"></p>
+  </section>
+
+
   <section class="admin-status calendar-panel">
     <div class="section-heading">
       <h2>Календарь записей</h2>
@@ -305,6 +334,92 @@
       $("coin-amount").focus();
     }
   });
+
+
+
+  const couponPageSize = 50;
+  let couponOffset = 0;
+  let couponTotal = 0;
+  const couponStatusLabels = {
+    available:"Доступен",
+    partially_used:"Использован частично",
+    used:"Израсходован",
+    expired:"Истёк",
+    untracked:"Старый купон — нет данных о расходе"
+  };
+  async function loadMoneyCoupons(resetPage = false) {
+    if(resetPage) couponOffset = 0;
+    const results = $("money-coupons-results");
+    results.innerHTML = '<p class="muted">Загружаем денежные купоны…</p>';
+    $("money-coupons-message").textContent = "";
+    try {
+      const query = $("money-coupons-query").value.trim();
+      const status = $("money-coupons-status").value;
+      const params = new URLSearchParams({
+        q:query, status, limit:String(couponPageSize), offset:String(couponOffset)
+      });
+      const data = await api("/api/admin/money-coupons?"+params.toString());
+      couponTotal = Number(data.total || 0);
+      const stats = data.stats || {};
+      const metricCards = [
+        ["Купонов",stats.issued_count || 0],
+        ["Общий номинал",Number(stats.nominal_value_rub || 0).toLocaleString("ru-RU")+" ₽"],
+        ["Начислено коинов",Number(stats.coins_awarded || 0).toLocaleString("ru-RU")],
+        ["Потрачено коинов",Number(stats.coins_spent || 0).toLocaleString("ru-RU")],
+        ["Остаток коинов",Number(stats.coins_remaining || 0).toLocaleString("ru-RU")],
+        ["Без детализации",stats.untracked_count || 0]
+      ];
+      $("money-coupons-stats").innerHTML = metricCards.map(item =>
+        '<article class="analytics-stat"><small>'+item[0]+'</small><b>'+item[1]+'</b></article>'
+      ).join("");
+      const coupons = data.coupons || [];
+      results.innerHTML = coupons.length ? coupons.map(c => {
+        const name = [c.first_name,c.last_name].filter(Boolean).join(" ") || "Клиент";
+        const spent = c.coins_spent === null ? "не отслеживается" : Number(c.coins_spent).toLocaleString("ru-RU")+" коинов";
+        const remaining = c.coins_remaining === null ? "неизвестен" : Number(c.coins_remaining).toLocaleString("ru-RU")+" коинов";
+        return '<article class="crm-history-row money-coupon-row">'+
+          '<b>'+esc(c.prize_title || "Денежный купон")+' · '+Number(c.nominal_rub || 0).toLocaleString("ru-RU")+' ₽</b>'+
+          '<span>'+esc(name)+(c.username?' · @'+esc(c.username):'')+' · Telegram ID: '+c.telegram_id+'</span>'+
+          '<small>Выигран: '+new Date(c.won_at).toLocaleString("ru-RU")+'</small>'+
+          '<small>Начислено: '+Number(c.coins_awarded || 0).toLocaleString("ru-RU")+' · Потрачено: '+spent+' · Остаток: '+remaining+'</small>'+
+          '<small>Статус: '+(couponStatusLabels[c.status] || esc(c.status))+(c.expires_at?' · действует до '+new Date(c.expires_at).toLocaleDateString("ru-RU"):'')+'</small>'+
+          '<button type="button" class="secondary" data-money-coupon-client="'+c.telegram_id+'">Открыть клиента</button>'+
+        '</article>';
+      }).join("") : '<p class="muted">Денежных купонов по выбранным условиям нет.</p>';
+      $("money-coupons-page").textContent = couponTotal
+        ? "Показано "+(couponOffset+1)+"–"+Math.min(couponOffset+coupons.length,couponTotal)+" из "+couponTotal
+        : "Нет результатов";
+      $("money-coupons-prev").disabled = couponOffset <= 0;
+      $("money-coupons-next").disabled = couponOffset + couponPageSize >= couponTotal;
+    } catch(e) {
+      results.textContent = "Не удалось загрузить журнал: "+e.message;
+      $("money-coupons-stats").innerHTML = "";
+      $("money-coupons-page").textContent = "";
+      $("money-coupons-prev").disabled = true;
+      $("money-coupons-next").disabled = true;
+    }
+  }
+  $("money-coupons-refresh").addEventListener("click",()=>loadMoneyCoupons());
+  $("money-coupons-query").addEventListener("keydown",event=>{
+    if(event.key==="Enter") loadMoneyCoupons(true);
+  });
+  $("money-coupons-status").addEventListener("change",()=>loadMoneyCoupons(true));
+  $("money-coupons-prev").addEventListener("click",()=>{
+    couponOffset=Math.max(0,couponOffset-couponPageSize);
+    loadMoneyCoupons();
+  });
+  $("money-coupons-next").addEventListener("click",()=>{
+    if(couponOffset+couponPageSize<couponTotal) couponOffset+=couponPageSize;
+    loadMoneyCoupons();
+  });
+  $("money-coupons-results").addEventListener("click",event=>{
+    const button=event.target.closest("[data-money-coupon-client]");
+    if(!button) return;
+    $("crm-query").value=button.dataset.moneyCouponClient;
+    loadClientSummary(button.dataset.moneyCouponClient);
+    $("crm-detail").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
 
 
   let analyticsPeriod = "month";
