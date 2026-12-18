@@ -25,3 +25,19 @@
 .dialog-actions{display:flex;gap:10px;margin-top:18px}
 #prize-form-error,#prize-result{color:#ffb6c1}
 @media(max-width:520px){.prize-row{align-items:flex-start}.prize-actions button{font-size:12px;padding:8px}.prize-info b{font-size:14px}}
+
+.calendar-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end;margin:14px 0}
+.calendar-controls label{grid-column:span 2;margin-bottom:-7px}
+.calendar-controls input{min-width:0}
+.calendar-controls button{grid-column:span 2}
+.appointment-card{display:grid;gap:8px;padding:16px 0;border-top:1px solid var(--line)}
+.appointment-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.appointment-top span{color:var(--ice);font-size:.9rem}
+.appointment-card>small{color:var(--muted);overflow-wrap:anywhere}
+.appointment-card p{margin:2px 0}
+.appointment-actions,.payment-entry{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.appointment-actions select,.payment-entry input{min-width:0;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);font:inherit}
+.appointment-actions button,.payment-entry button{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text)}
+.payment-entry{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.payment-entry label{width:100%;margin:0}
+@media(max-width:520px){.calendar-controls{grid-template-columns:1fr}.calendar-controls label,.calendar-controls button{grid-column:auto}.appointment-actions{align-items:stretch}.appointment-actions select,.appointment-actions button,.payment-entry button{width:100%}}
