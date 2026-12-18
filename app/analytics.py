@@ -48,6 +48,11 @@ def analytics_previous_period_range(start_at, end_at):
     return start_at - duration, start_at
 
 
+def calculate_net_profit(revenue_rub: int, expenses_rub: int) -> int:
+    """Cash-based result: recorded actual payments minus recorded expenses."""
+    return int(revenue_rub) - int(expenses_rub)
+
+
 def serialize_service_analytics(row: dict) -> dict:
     procedure_count = int(row["procedure_count"])
     listed_value = int(row["listed_value_rub"])
@@ -207,7 +212,7 @@ async def get_business_analytics(
                 (start_at.date(), end_at.date()),
             )
             expenses = await cur.fetchone()
-            net_profit_rub = revenue["revenue"] - expenses["expenses"]
+            net_profit_rub = calculate_net_profit(revenue["revenue"], expenses["expenses"])
             revenue_change_percent = (
                 round((revenue["revenue"] - previous_revenue_rub) / previous_revenue_rub * 100, 1)
                 if previous_revenue_rub else None
