@@ -365,3 +365,61 @@
   #home-view .main-actions .action-card b{font-size:10px;}
   #home-view .home-footnote{display:none;}
 }
+
+
+/* Minimal ice theme: calm frozen backdrop and restrained crystalline button glow. */
+#home-view.home-screen{
+  background:
+    linear-gradient(180deg,rgba(2,13,29,.28),rgba(2,15,34,.5)),
+    url('/static/img/winter-home-background.webp') center center / cover no-repeat,
+    radial-gradient(ellipse at 50% 45%,#123b5c 0%,#06182e 68%,#020b18 100%);
+}
+#home-view .winter-home-top,
+#home-view .winter-home-bottom{display:none!important;}
+#home-view .home-hero{
+  background:linear-gradient(180deg,rgba(4,22,42,.16),rgba(4,22,42,.34));
+  border-color:rgba(183,231,255,.18);
+  box-shadow:inset 0 0 28px rgba(111,207,255,.07);
+}
+#home-view .main-actions .action-card{
+  position:relative;
+  overflow:hidden;
+  color:#effaff;
+  border:1px solid rgba(174,229,255,.72);
+  background:linear-gradient(145deg,rgba(112,190,231,.23),rgba(12,48,78,.78) 52%,rgba(4,22,43,.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.42),
+    inset 0 -12px 24px rgba(0,12,30,.32),
+    0 0 9px rgba(102,207,255,.3),
+    0 0 22px rgba(67,174,255,.18),
+    0 9px 22px rgba(0,0,0,.28);
+  backdrop-filter:blur(13px) saturate(135%);
+  -webkit-backdrop-filter:blur(13px) saturate(135%);
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease;
+}
+#home-view .main-actions .action-card:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.24),transparent 30%,transparent 72%,rgba(111,210,255,.12));
+  opacity:.8;
+}
+#home-view .main-actions .action-card:after{
+  border:1px solid rgba(220,247,255,.16);
+  box-shadow:inset 0 0 12px rgba(133,215,255,.1);
+}
+#home-view .main-actions .action-card .menu-line-icon{
+  filter:drop-shadow(0 0 4px rgba(190,239,255,.95)) drop-shadow(0 0 11px rgba(74,190,255,.8));
+}
+#home-view .main-actions .action-card:active{
+  transform:translateY(1px);
+  border-color:rgba(220,248,255,.95);
+  box-shadow:inset 0 0 18px rgba(123,216,255,.2),0 0 14px rgba(111,211,255,.55),0 0 30px rgba(67,174,255,.3);
+}
+@media(hover:hover){
+  #home-view .main-actions .action-card:hover{
+    border-color:rgba(226,249,255,.98);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 14px rgba(115,214,255,.52),0 0 30px rgba(67,174,255,.28),0 9px 22px rgba(0,0,0,.28);
+  }
+}
