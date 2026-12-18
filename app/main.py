@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.booking import router as booking_router
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
 
@@ -16,10 +18,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ANDREEVA HAIR LAB API",
-    version="0.1.0",
+    version="0.2.0",
     description="Telegram Mini App and administration API",
     lifespan=lifespan,
 )
+
+app.include_router(booking_router)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
