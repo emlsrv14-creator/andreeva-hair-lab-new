@@ -34,6 +34,12 @@ def analytics_period_range(period: Literal["day", "week", "month"], today=None):
     )
 
 
+def analytics_previous_period_range(start_at, end_at):
+    """Return the immediately preceding interval of equal duration."""
+    duration = end_at - start_at
+    return start_at - duration, start_at
+
+
 @router.get("")
 async def get_business_analytics(
     period: Literal["day", "week", "month"] = Query(default="month"),
@@ -53,6 +59,22 @@ async def get_business_analytics(
                 (start_at, end_at),
             )
             revenue = await cur.fetchone()
+
+            previous_start, previous_end = analytics_previous_period_range(start_at, end_at)
+            await cur.execute(
+                """
+                SELECT COALESCE(SUM(actual_amount_rub), 0)::bigint AS revenue
+                FROM payments
+                WHERE entered_at >= %s AND entered_at < %s
+                """,
+                (previous_start, previous_end),
+            )
+            previous_revenue = await cur.fetchone()
+            previous_revenue_rub = previous_revenue["revenue"]
+            revenue_change_percent = (
+                round((revenue["revenue"] - previous_revenue_rub) / previous_revenue_rub * 100, 1)
+                if previous_revenue_rub else None
+            )
 
             await cur.execute(
                 """
@@ -149,6 +171,8 @@ async def get_business_analytics(
         "to": end_at.isoformat(),
         "metrics": {
             "revenue_rub": revenue["revenue"],
+            "previous_revenue_rub": previous_revenue_rub,
+            "revenue_change_percent": revenue_change_percent,
             "paid_visits": revenue["paid_visits"],
             "average_check_rub": float(revenue["average_check"]),
             "completed_visits": visits["visits"],
