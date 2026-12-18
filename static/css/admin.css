@@ -51,3 +51,18 @@
 .paid-label{color:#9bd9b7;font-weight:700}
 #calendar-result,#slot-result{color:#e8d8b8;font-size:12px}
 @media(max-width:480px){.calendar-row{grid-template-columns:82px minmax(0,1fr)}.calendar-actions{grid-column:1/-1}.payment-inline{width:100%}.calendar-nav input{max-width:135px}}
+
+.crm-panel input[type=search]{margin-bottom:10px}
+.crm-client{display:grid!important;grid-template-columns:1fr;gap:5px;width:100%;margin-top:8px;text-align:left!important;padding:13px!important;border-radius:12px!important;background:var(--panel-2)!important}
+.crm-client span,.crm-client small{color:var(--muted);overflow-wrap:anywhere}
+.crm-detail-card{margin-top:16px;padding:17px;border:1px solid var(--line);border-radius:14px;background:var(--panel-2)}
+.crm-detail-card h3{margin:0 0 6px}
+.crm-detail-card>p{color:var(--muted);font-size:12px}
+.crm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.crm-stats>div{display:grid;gap:4px;padding:12px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.crm-stats b{font-size:18px;overflow-wrap:anywhere}
+.crm-stats small{font-size:10px;color:var(--muted)}
+.crm-history-row{display:grid;gap:4px;padding:11px 0;border-top:1px solid var(--line)}
+.crm-history-row span,.crm-history-row small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.crm-detail-card h4{margin:20px 0 8px}
+@media(max-width:420px){.crm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
