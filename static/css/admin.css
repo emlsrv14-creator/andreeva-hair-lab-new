@@ -126,3 +126,44 @@
 .crm-segment-regular{color:#9edbff;border-color:#61bce866;background:#61bce812}
 .crm-segment-new{color:#b9e8c8;border-color:#83c99c66;background:#83c99c12}
 .crm-segment-return{color:#ffb6c1;border-color:#ed849666;background:#ed849612}
+
+
+/* Admin mobile usability: clearer hierarchy, denser cards, readable controls. */
+.admin-page{padding:18px 12px 40px;}
+.admin-shell{width:min(100%,1040px);}
+.admin-shell>h1{font-size:clamp(25px,5vw,34px);margin:8px 0 18px;}
+.admin-status{margin-top:14px;padding:15px;border-radius:16px;background:linear-gradient(145deg,rgba(17,43,69,.96),rgba(7,22,40,.98));box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.admin-status h2{font-size:18px;margin-bottom:12px;}
+.admin-status h3{font-size:14px;}
+.admin-status button,#prize-dialog button{min-height:40px;font-weight:650;}
+.admin-status input,.admin-status textarea,.admin-status select{min-height:42px;font-size:14px;}
+.section-heading{align-items:center;}
+.analytics-stat{padding:10px;border-radius:12px;}
+.analytics-stat b{font-size:clamp(15px,3vw,20px);}
+.prize-row{gap:9px;}
+.prize-actions{min-width:90px;}
+.crm-detail-card{padding:13px;}
+@media(max-width:600px){
+ .admin-page{padding:12px 9px 30px;}
+ .admin-status{padding:12px;margin-top:11px;}
+ .admin-status h2{font-size:16px;}
+ .section-heading{gap:8px;}
+ .section-heading>button{flex:0 0 auto;padding:9px 10px;font-size:12px;}
+ .analytics-periods{position:sticky;top:0;z-index:5;padding:7px 0;background:rgba(7,20,38,.96);}
+ .analytics-columns{gap:12px;}
+ .analytics-row{grid-template-columns:minmax(0,1fr) auto;}
+ .calendar-nav{width:100%;justify-content:space-between;}
+ .calendar-nav input{flex:1;max-width:none;}
+ .calendar-create{padding:12px;}
+ .calendar-row{grid-template-columns:72px minmax(0,1fr);gap:8px;}
+ .calendar-actions{gap:6px;}
+ .calendar-actions button{font-size:11px;padding:8px;}
+ .payment-inline{display:grid;grid-template-columns:1fr auto;}
+ .crm-stats{gap:6px;}
+ .crm-stats>div{padding:9px 7px;}
+ .prize-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;}
+ .prize-swatch{width:24px;flex-basis:24px;height:42px;}
+ .prize-info b{font-size:13px;}
+ .prize-actions{min-width:0;}
+ .prize-actions button{white-space:nowrap;}
+}
