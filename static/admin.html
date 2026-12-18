@@ -2,7 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+   <section class="admin-status" id="calendar-section">
+    <div class="section-heading"><h2>Календарь и посещения</h2><button id="calendar-refresh" type="button">Обновить</button></div>
+    <div class="calendar-controls"><label for="calendar-from">С даты</label><input id="calendar-from" type="date"><label for="calendar-to">По дату</label><input id="calendar-to" type="date"></div>
+    <h3>Добавить свободное время</h3>
+    <div class="calendar-controls"><label for="slot-start">Начало</label><input id="slot-start" type="datetime-local"><label for="slot-end">Конец</label><input id="slot-end" type="datetime-local"><button id="slot-create" type="button">Добавить слот</button></div>
+    <p id="calendar-result" role="status"></p><div id="appointment-list">Загрузка записей…</div>
+  </section>
+
+ <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071426">
   <title>ANDREEVA HAIR LAB — Админ-панель</title>
   <link rel="stylesheet" href="/static/css/theme.css">
@@ -74,6 +82,46 @@
   }
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+  function dateIso(value, endOfDay = false) {
+    return new Date(value + (endOfDay ? "T23:59:59" : "T00:00:00")).toISOString();
+  }
+  async function loadCalendar() {
+    const from=$("calendar-from").value, to=$("calendar-to").value;
+    if(!from||!to||to<from){$("appointment-list").textContent="Укажите корректный диапазон дат.";return;}
+    $("appointment-list").textContent="Загружаем записи…";
+    try {
+      const params=new URLSearchParams({date_from:dateIso(from),date_to:dateIso(to,true)});
+      const data=await api("/api/admin/appointments?"+params.toString());
+      const labels={pending:"Ожидает",confirmed:"Подтверждена",completed:"Завершена",cancelled:"Отменена",no_show:"Не пришёл"};
+      $("appointment-list").innerHTML=data.appointments.length?data.appointments.map(a=>{
+        const name=[a.client.first_name,a.client.last_name].filter(Boolean).join(" ")||a.client.username||"Клиент";
+        const services=(a.services||[]).map(s=>esc(s.name)).join(", ");
+        return '<article class="appointment-card"><div class="appointment-top"><b>'+new Date(a.starts_at).toLocaleString("ru-RU")+'</b><span>'+labels[a.status]+'</span></div><b>'+esc(name)+'</b><small>Telegram ID: '+a.client.telegram_id+(a.client.username?' · @'+esc(a.client.username):'')+'</small><p>'+services+'</p>'+(a.client_note?'<small>Комментарий: '+esc(a.client_note)+'</small>':'')+'<small>Оплата: '+(a.actual_paid_rub>0?a.actual_paid_rub+" ₽":"не внесена")+'</small><div class="appointment-actions"><select data-status-for="'+a.id+'">'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'" '+(a.status===v?'selected':'')+'>'+l+'</option>').join("")+'</select><button data-save-status="'+a.id+'">Сохранить статус</button></div>'+(a.status==="completed"&&a.actual_paid_rub===0?'<div class="payment-entry"><label>Фактическая оплата, ₽</label><input type="number" min="0" max="10000000" step="1" data-payment-amount="'+a.id+'" placeholder="Сумма после посещения"><button data-record-payment="'+a.id+'">Сохранить оплату и начислить коины</button></div>':'')+'</article>';
+      }).join(""):'<p class="muted">Записей за этот период нет.</p>';
+    }catch(e){$("appointment-list").textContent=e.message;}
+  }
+  $("calendar-refresh").addEventListener("click",loadCalendar);
+  $("slot-create").addEventListener("click",async()=>{
+    const start=$("slot-start").value,end=$("slot-end").value;
+    if(!start||!end){$("calendar-result").textContent="Укажите начало и конец слота.";return;}
+    try{
+      await api("/api/admin/calendar/slots",{method:"POST",body:JSON.stringify({starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString()})});
+      $("calendar-result").textContent="Свободное время добавлено.";await loadCalendar();
+    }catch(e){$("calendar-result").textContent=e.message;}
+  });
+  $("appointment-list").addEventListener("click",async event=>{
+    const save=event.target.closest("[data-save-status]"), payment=event.target.closest("[data-record-payment]");
+    try{
+      if(save){const id=save.dataset.saveStatus,status=$('select[data-status-for="'+id+'"]').value;
+        await api("/api/admin/appointments/"+id+"/status",{method:"PATCH",body:JSON.stringify({status,admin_note:""})});
+        $("calendar-result").textContent="Статус записи обновлён.";await loadCalendar();}
+      if(payment){const id=payment.dataset.recordPayment,amount=Number($('input[data-payment-amount="'+id+'"]').value);
+        if(!Number.isSafeInteger(amount)||amount<0)throw new Error("Введите фактическую сумму оплаты.");
+        const result=await api("/api/admin/payments",{method:"POST",body:JSON.stringify({appointment_id:Number(id),actual_amount_rub:amount,note:"Фактическая оплата после посещения"})});
+        $("calendar-result").textContent="Оплата сохранена. Начислено "+result.coins_earned+" коинов.";await loadCalendar();}
+    }catch(e){$("calendar-result").textContent=e.message;}
+  });
 
   async function loadPrizes() {
     $("prize-list").textContent = "Загружаем…";
@@ -153,7 +201,10 @@
     } catch(e) { result.textContent=e.message; }
   });
   $("refresh-spins").addEventListener("click", loadSpins);
-  loadPrizes(); loadSpins();
+  const today=new Date(),day=today.toISOString().slice(0,10),later=new Date(today.getTime()+6*86400000).toISOString().slice(0,10);
+  $("calendar-from").value=day;$("calendar-to").value=later;
+  $("calendar-from").addEventListener("change",loadCalendar);$("calendar-to").addEventListener("change",loadCalendar);
+  loadCalendar();loadPrizes();loadSpins();
 })();
 </script>
 </body>
