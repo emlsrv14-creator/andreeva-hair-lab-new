@@ -40,6 +40,18 @@ def analytics_previous_period_range(start_at, end_at):
     return start_at - duration, start_at
 
 
+def serialize_service_analytics(row: dict) -> dict:
+    procedure_count = int(row["procedure_count"])
+    listed_value = int(row["listed_value_rub"])
+    return {
+        "name": row["name"],
+        "procedure_count": procedure_count,
+        "visits": int(row["visits"]),
+        "listed_value_rub": listed_value,
+        "average_listed_price_rub": round(listed_value / procedure_count) if procedure_count else 0,
+    }
+
+
 @router.get("")
 async def get_business_analytics(
     period: Literal["day", "week", "month"] = Query(default="month"),
@@ -139,13 +151,14 @@ async def get_business_analytics(
             await cur.execute(
                 """
                 SELECT aps.service_name_snapshot AS name,
+                       COUNT(*)::int AS procedure_count,
                        COUNT(DISTINCT a.id)::int AS visits,
                        COALESCE(SUM(aps.price_snapshot_rub),0)::bigint AS listed_value_rub
                 FROM appointment_services aps
                 JOIN appointments a ON a.id=aps.appointment_id
                 WHERE a.status='completed' AND a.starts_at >= %s AND a.starts_at < %s
                 GROUP BY aps.service_name_snapshot
-                ORDER BY visits DESC, name
+                ORDER BY procedure_count DESC, listed_value_rub DESC, name
                 LIMIT 8
                 """,
                 (start_at, end_at),
@@ -184,10 +197,8 @@ async def get_business_analytics(
             "coupons_500_issued": coupons["coupons_issued"],
             "coupon_500_coins_awarded": coupons["coupon_coins_awarded"],
         },
-        "popular_services": [{
-            "name": row["name"], "visits": row["visits"],
-            "listed_value_rub": row["listed_value_rub"],
-        } for row in services],
+        "popular_services": [serialize_service_analytics(row) for row in services],
+        "procedure_count": sum(int(row["procedure_count"]) for row in services),
         "revenue_trend": [{
             "label": row["bucket"].isoformat(),
             "revenue_rub": row["revenue"],
