@@ -502,7 +502,15 @@
         ["Использовано купонных коинов",Number(m.money_coupon_coins_redeemed||0).toLocaleString("ru-RU")+" ₽"],
         ["Остаток купонных коинов",Number(m.money_coupon_coins_remaining||0).toLocaleString("ru-RU")+" ₽"],
         ["Операций списания купонных коинов",m.money_coupon_redemption_transactions||0],
-        ["Клиентов использовали купонные коины",m.money_coupon_clients_used||0]
+        ["Клиентов использовали купонные коины",m.money_coupon_clients_used||0],
+        ["Полностью использовано купонов",m.money_coupon_fully_used_count||0],
+        ["Частично использовано купонов",m.money_coupon_partially_used_count||0],
+        ["Доступно купонов",m.money_coupon_available_count||0],
+        ["Истекло купонов с остатком",m.money_coupon_expired_count||0],
+        ["Старых купонов без детализации",m.money_coupon_untracked_count||0],
+        ["Списано из купонов этого периода",Number(m.money_coupon_redeemed_coins_issued_in_period||0).toLocaleString("ru-RU")+" ₽"],
+        ["Активный остаток купонов этого периода",Number(m.money_coupon_active_remaining_issued_in_period||0).toLocaleString("ru-RU")+" ₽"],
+        ["Истёкший остаток купонов этого периода",Number(m.money_coupon_expired_remaining_issued_in_period||0).toLocaleString("ru-RU")+" ₽"]
       ];
       $("analytics-metrics").innerHTML=cards.map(x=>'<article class="analytics-stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join("");
       const revenueCard=$("analytics-metrics").firstElementChild;
