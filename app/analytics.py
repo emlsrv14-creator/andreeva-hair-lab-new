@@ -129,7 +129,9 @@ async def get_business_analytics(
                 """
                 SELECT
                   COALESCE(SUM(CASE WHEN transaction_type='earn' THEN amount ELSE 0 END),0)::bigint AS earned,
-                  COALESCE(SUM(CASE WHEN transaction_type='redeem' THEN ABS(amount) ELSE 0 END),0)::bigint AS spent
+                  COALESCE(SUM(CASE WHEN transaction_type='redeem' THEN ABS(amount) ELSE 0 END),0)::bigint AS spent,
+                  COALESCE(SUM(CASE WHEN transaction_type='redeem' AND appointment_id IS NOT NULL THEN ABS(amount) ELSE 0 END),0)::bigint AS appointment_spent,
+                  COUNT(DISTINCT appointment_id) FILTER (WHERE transaction_type='redeem' AND appointment_id IS NOT NULL)::int AS coin_discounted_visits
                 FROM coin_transactions
                 WHERE created_at >= %s AND created_at < %s
                 """,
@@ -194,6 +196,8 @@ async def get_business_analytics(
             "returning_clients": returning["returning_clients"],
             "coins_earned": coins["earned"],
             "coins_spent": coins["spent"],
+            "coins_applied_to_visits": coins["appointment_spent"],
+            "coin_discounted_visits": coins["coin_discounted_visits"],
             "coupons_500_issued": coupons["coupons_issued"],
             "coupon_500_coins_awarded": coupons["coupon_coins_awarded"],
         },
