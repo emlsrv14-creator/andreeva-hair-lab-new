@@ -8,6 +8,7 @@
   const wheel = document.getElementById("wheel-view");
   const cabinet = document.getElementById("cabinet-view");
   const coinInfo = document.getElementById("coin-info-view");
+  const information = document.getElementById("information-view");
   const cabinetContent = document.getElementById("cabinet-content");
   const wheelResult = document.getElementById("wheel-result");
   const spinButton = document.getElementById("spin-button");
@@ -45,9 +46,12 @@
     wheel.hidden = target !== "wheel";
     cabinet.hidden = target !== "cabinet";
     coinInfo.hidden = target !== "coin-info";
-    document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
-      button.classList.toggle("active", button.dataset.section === section || (section === "coin-info" && button.dataset.section === "cabinet"));
-    });
+    if (information) information.hidden = target !== "information";
+    const navButtons = [...document.querySelectorAll(".bottom-nav [data-section]")];
+    navButtons.forEach(button => button.classList.toggle("active", button.dataset.section === section || (section === "coin-info" && button.dataset.section === "cabinet")));
+    const activeIndex = Math.max(0, navButtons.findIndex(button => button.classList.contains("active")));
+    const indicator = document.getElementById("nav-wave-indicator");
+    if (indicator) indicator.style.transform = "translateX(" + (activeIndex * 100) + "%)";
     window.scrollTo({top: 0, behavior: "smooth"});
   }
 
@@ -282,11 +286,29 @@
     }
   }
 
+  async function showInformation() {
+    show("information");
+    const target = document.getElementById("information-services");
+    if (!target || target.dataset.loaded === "1") return;
+    try {
+      const data = await api("/api/services");
+      target.innerHTML = (data.services || []).map(item =>
+        "<article class=\"information-service\"><b>" + esc(item.name) + "</b><span>" +
+        Number(item.price_rub).toLocaleString("ru-RU") + " ₽</span><small>" +
+        esc(item.description || "") + " · " + Number(item.duration_minutes || 0) + " мин</small></article>"
+      ).join("") || "<p class=\"muted\">Прайс пока не заполнен.</p>";
+      target.dataset.loaded = "1";
+    } catch (error) {
+      target.innerHTML = "<p class=\"error\">" + esc(error.message) + "</p>";
+    }
+  }
+
   document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
     button.addEventListener("click", () => {
       const section = button.dataset.section;
       if (section === "cabinet") showCabinet();
       else if (section === "booking") openBooking();
+      else if (section === "information") showInformation();
       else {
         show(section);
         wheelResult.textContent = "Каждый запуск — один розыгрыш";
@@ -294,6 +316,7 @@
       tg?.HapticFeedback?.impactOccurred("light");
     });
   });
+  document.querySelectorAll("[data-section]").forEach(button => { if (!button.closest(".bottom-nav")) button.addEventListener("click", () => { const section = button.dataset.section; if (section === "booking") openBooking(); else if (section === "cabinet") showCabinet(); else if (section === "information") showInformation(); else show(section); }); });
   document.querySelectorAll("[data-back]").forEach(button => button.addEventListener("click", () => show("home")));
   document.getElementById("cabinet-back")?.addEventListener("click", () => show("home"));
   spinButton?.addEventListener("click", spin);
