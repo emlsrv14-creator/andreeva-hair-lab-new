@@ -165,6 +165,77 @@ async def create_admin_client_note(
     }
 
 
+@router.put("/api/admin/clients/{telegram_id}/notes/{note_id}")
+async def update_admin_client_note(
+    telegram_id: int,
+    note_id: int,
+    payload: AdminClientNoteCreate,
+    admin: dict = Depends(require_admin),
+):
+    note = payload.note.strip()
+    if not note:
+        raise HTTPException(status_code=422, detail="Note cannot be empty")
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                UPDATE client_admin_notes n
+                SET note=%s
+                FROM clients c
+                WHERE n.id=%s AND n.client_id=c.id AND c.telegram_id=%s
+                RETURNING n.id, n.note, n.created_at, n.admin_telegram_id
+                """,
+                (note, note_id, telegram_id),
+            )
+            row = await cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Note not found")
+            await cur.execute(
+                """
+                INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                VALUES (%s, 'client_note_updated', 'client_admin_note', %s,
+                        jsonb_build_object('telegram_id', %s))
+                """,
+                (admin["telegram_id"], note_id, telegram_id),
+            )
+    return {"note": {
+        "id": row["id"], "note": row["note"],
+        "created_at": row["created_at"].isoformat(),
+        "admin_telegram_id": row["admin_telegram_id"],
+    }}
+
+
+@router.delete("/api/admin/clients/{telegram_id}/notes/{note_id}")
+async def delete_admin_client_note(
+    telegram_id: int,
+    note_id: int,
+    admin: dict = Depends(require_admin),
+):
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                DELETE FROM client_admin_notes n
+                USING clients c
+                WHERE n.id=%s AND n.client_id=c.id AND c.telegram_id=%s
+                RETURNING n.id
+                """,
+                (note_id, telegram_id),
+            )
+            row = await cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Note not found")
+            await cur.execute(
+                """
+                INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                VALUES (%s, 'client_note_deleted', 'client_admin_note', %s,
+                        jsonb_build_object('telegram_id', %s))
+                """,
+                (admin["telegram_id"], note_id, telegram_id),
+            )
+    return {"ok": True, "deleted_note_id": note_id}
+
+
 class MarketingConsentUpdate(BaseModel):
     enabled: bool
 
