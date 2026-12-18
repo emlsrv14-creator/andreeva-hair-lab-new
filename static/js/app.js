@@ -44,8 +44,7 @@
     wheel.hidden = target !== "wheel";
     cabinet.hidden = target !== "cabinet";
     document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
-      button.classList.toggle("active", button.dataset.section === section ||
-        ((section === "home" || section === "prizes") && button.dataset.section === "home"));
+      button.classList.toggle("active", button.dataset.section === section);
     });
     window.scrollTo({top: 0, behavior: "smooth"});
   }
