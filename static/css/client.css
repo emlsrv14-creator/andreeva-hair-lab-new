@@ -292,3 +292,22 @@
 
 .menu-line-icon{fill:none;stroke:#e5f6ff;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;}
 .nav-icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(125,199,255,.25));}
+
+
+/* Exact home composition: six illustrated tiles in a two-column grid */
+.home-hero{min-height:220px;border-radius:25px 25px 18px 18px;background:linear-gradient(180deg,rgba(13,40,74,.38),rgba(4,17,38,.22));}
+.home-hero .winter-hero-art{object-position:center 48%;opacity:1;}
+.main-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+.main-actions .action-card{min-height:104px;justify-content:center;align-items:center;text-align:center;gap:8px;padding:13px 10px;text-decoration:none;}
+.main-actions .action-card>span:nth-child(2){display:block;}
+.main-actions .action-card b{display:block;font-size:13px;line-height:1.25;font-weight:600;}
+.main-actions .menu-line-icon{width:31px;height:31px;flex-basis:31px;filter:drop-shadow(0 0 8px rgba(151,213,255,.72));}
+.main-actions .action-card:after{content:"";position:absolute;inset:1px;border-radius:18px;border:1px solid rgba(220,244,255,.07);pointer-events:none;}
+.action-info{background:linear-gradient(145deg,rgba(37,76,119,.84),rgba(7,25,51,.98))!important;}
+.action-promo{background:linear-gradient(145deg,rgba(46,91,139,.88),rgba(8,27,54,.98))!important;}
+.action-support{background:linear-gradient(145deg,rgba(29,68,108,.84),rgba(6,23,47,.98))!important;}
+.coin-info-hero{text-align:center;padding:26px 20px;}
+.coin-info-diamond{width:70px;height:70px;fill:none;stroke:#d9f3ff;stroke-width:1.15;filter:drop-shadow(0 0 12px #80caff);}
+#coin-info-view h2{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:500;}
+#coin-info-view .cabinet-card p{color:#c6d9eb;font-size:13px;line-height:1.55;}
+@media(max-width:360px){.main-actions .action-card{min-height:96px;padding:10px 7px}.main-actions .action-card b{font-size:12px}.home-hero{min-height:205px;}}
