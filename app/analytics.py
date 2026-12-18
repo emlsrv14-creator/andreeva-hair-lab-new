@@ -1,8 +1,9 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from app.auth import require_telegram_user
 from app.config import settings
@@ -10,6 +11,13 @@ from app.database import get_connection
 
 router = APIRouter(prefix="/api/admin/analytics", tags=["admin-analytics"])
 BUSINESS_TZ = ZoneInfo("Europe/Moscow")
+
+
+class ExpenseCreate(BaseModel):
+    amount_rub: int = Field(gt=0, le=100_000_000)
+    category: str = Field(min_length=2, max_length=80)
+    description: str = Field(default="", max_length=500)
+    expense_date: date
 
 
 async def require_admin(auth: dict = Depends(require_telegram_user)) -> dict:
@@ -63,6 +71,101 @@ def serialize_money_coupon_analytics(row: dict) -> dict:
     }
 
 
+@router.post("/expenses", status_code=201)
+async def create_business_expense(
+    payload: ExpenseCreate,
+    admin: dict = Depends(require_admin),
+):
+    category = payload.category.strip()
+    description = payload.description.strip()
+    if len(category) < 2:
+        raise HTTPException(status_code=422, detail="Expense category is required")
+    async with await get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    INSERT INTO business_expenses
+                      (amount_rub, category, description, expense_date, created_by_telegram_id)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id, amount_rub, category, description, expense_date, created_at
+                    """,
+                    (payload.amount_rub, category, description, payload.expense_date, admin["telegram_id"]),
+                )
+                row = await cur.fetchone()
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log
+                      (admin_telegram_id, action, entity_type, entity_id, details)
+                    VALUES (%s, 'create_expense', 'business_expense', %s,
+                            jsonb_build_object('amount_rub', %s, 'category', %s, 'expense_date', %s))
+                    """,
+                    (admin["telegram_id"], row["id"], row["amount_rub"], row["category"], row["expense_date"].isoformat()),
+                )
+    return {"expense": {
+        "id": row["id"], "amount_rub": row["amount_rub"], "category": row["category"],
+        "description": row["description"], "expense_date": row["expense_date"].isoformat(),
+        "created_at": row["created_at"].isoformat(),
+    }}
+
+
+@router.get("/expenses")
+async def list_business_expenses(
+    period: Literal["day", "week", "month"] = Query(default="month"),
+    admin: dict = Depends(require_admin),
+):
+    start_at, end_at = analytics_period_range(period)
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT id, amount_rub, category, description, expense_date, created_at
+                FROM business_expenses
+                WHERE expense_date >= %s AND expense_date < %s
+                ORDER BY expense_date DESC, created_at DESC
+                LIMIT 200
+                """,
+                (start_at.date(), end_at.date()),
+            )
+            rows = await cur.fetchall()
+    return {"expenses": [{
+        "id": row["id"], "amount_rub": row["amount_rub"], "category": row["category"],
+        "description": row["description"], "expense_date": row["expense_date"].isoformat(),
+        "created_at": row["created_at"].isoformat(),
+    } for row in rows]}
+
+
+@router.delete("/expenses/{expense_id}")
+async def delete_business_expense(
+    expense_id: int,
+    admin: dict = Depends(require_admin),
+):
+    async with await get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    DELETE FROM business_expenses
+                    WHERE id = %s
+                    RETURNING id, amount_rub, category
+                    """,
+                    (expense_id,),
+                )
+                row = await cur.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="Expense not found")
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log
+                      (admin_telegram_id, action, entity_type, entity_id, details)
+                    VALUES (%s, 'delete_expense', 'business_expense', %s,
+                            jsonb_build_object('amount_rub', %s, 'category', %s))
+                    """,
+                    (admin["telegram_id"], row["id"], row["amount_rub"], row["category"]),
+                )
+    return {"ok": True, "deleted_id": expense_id}
+
+
 @router.get("")
 async def get_business_analytics(
     period: Literal["day", "week", "month"] = Query(default="month"),
@@ -94,6 +197,17 @@ async def get_business_analytics(
             )
             previous_revenue = await cur.fetchone()
             previous_revenue_rub = previous_revenue["revenue"]
+
+            await cur.execute(
+                """
+                SELECT COALESCE(SUM(amount_rub), 0)::bigint AS expenses
+                FROM business_expenses
+                WHERE expense_date >= %s AND expense_date < %s
+                """,
+                (start_at.date(), end_at.date()),
+            )
+            expenses = await cur.fetchone()
+            net_profit_rub = revenue["revenue"] - expenses["expenses"]
             revenue_change_percent = (
                 round((revenue["revenue"] - previous_revenue_rub) / previous_revenue_rub * 100, 1)
                 if previous_revenue_rub else None
@@ -198,6 +312,8 @@ async def get_business_analytics(
         "to": end_at.isoformat(),
         "metrics": {
             "revenue_rub": revenue["revenue"],
+            "expenses_rub": expenses["expenses"],
+            "net_profit_rub": net_profit_rub,
             "previous_revenue_rub": previous_revenue_rub,
             "revenue_change_percent": revenue_change_percent,
             "paid_visits": revenue["paid_visits"],
