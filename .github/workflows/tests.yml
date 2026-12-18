@@ -26,4 +26,5 @@ jobs:
         env:
           APP_SECRET_KEY: test-only-secret
           DATABASE_URL: postgresql://unused:unused@localhost:5432/unused
+          PYTHONPATH: .
         run: pytest -q
