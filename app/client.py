@@ -29,13 +29,20 @@ class AdminCoinAdjustment(BaseModel):
     description: str = Field(min_length=2, max_length=500)
 
 
-MONEY_COUPON_RE = re.compile(r"(?<!\\d)(\\d{1,7})\\s*(?:₽|руб(?:\\.?ля?и?)?|р\\.?)(?![а-яa-z])", re.IGNORECASE)
+MONEY_COUPON_RE = re.compile(
+    r"(?<!\d)(\d{1,3}(?:[ \u00a0\u202f]\d{3})*|\d{1,7})"
+    r"\s*(?:₽|руб(?:\.?|ля|лей|лям)?|р\.?)(?![а-яa-z])",
+    re.IGNORECASE,
+)
 
 
 def money_coupon_amount(title: str, description: str) -> int:
-    """Money coupons award coins equal to their face value in RUB."""
-    text = f"{title} {description}".replace("\\u00a0", " ")
-    values = [int(value) for value in MONEY_COUPON_RE.findall(text)]
+    """Return the face value of a cash coupon; non-cash prizes return zero."""
+    text = f"{title} {description}".replace("\u00a0", " ").replace("\u202f", " ")
+    values = [
+        int(match.group(1).replace(" ", ""))
+        for match in MONEY_COUPON_RE.finditer(text)
+    ]
     return max(values, default=0)
 
 
@@ -278,7 +285,7 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
                 spin = await cur.fetchone()
 
                 coins_awarded = money_coupon_amount(prize["title"], prize["description"])
-                if coins_awarded > 0
+                if coins_awarded > 0:
                     expiry = coin_expiry_date(now)
                     await cur.execute(
                         """
