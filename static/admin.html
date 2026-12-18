@@ -268,6 +268,22 @@
         '<div><b>'+s.wheel_spins_count+'</b><small>Розыгрышей</small></div></div>'+
         '<p class="muted">Последний визит: '+(s.last_visit_at?new Date(s.last_visit_at).toLocaleString("ru-RU"):"ещё не было")+'</p>'+
         '<h4>Популярные процедуры</h4>'+services+
+        '<h4>Денежные купоны с колеса</h4>'+
+        (data.money_coupons.length ? data.money_coupons.map(x => {
+          const statusLabels={available:"Доступен",partially_used:"Использован частично",used:"Израсходован",expired:"Истёк",untracked:"Старый купон — нет данных о расходе"};
+          const spent=x.coins_spent===null?"не отслеживается":Number(x.coins_spent).toLocaleString("ru-RU")+" коинов";
+          const remaining=x.coins_remaining===null?"неизвестен":Number(x.coins_remaining).toLocaleString("ru-RU")+" коинов";
+          return '<article class="crm-history-row"><b>'+esc(x.prize_title)+'</b>'+
+            '<span>'+Number(x.nominal_rub).toLocaleString("ru-RU")+' ₽ · выигран '+new Date(x.won_at).toLocaleString("ru-RU")+'</span>'+
+            '<small>Начислено: '+Number(x.coins_awarded).toLocaleString("ru-RU")+' коинов · Потрачено: '+spent+'</small>'+
+            '<small>Остаток: '+remaining+(x.expires_at?' · действует до '+new Date(x.expires_at).toLocaleDateString("ru-RU"):'')+'</small>'+
+            '<small>Статус: '+statusLabels[x.status]+'</small></article>';
+        }).join("") : '<p class="muted">Денежных купонов пока нет.</p>')+
+        '<p class="muted">Всего купонов: '+data.coupon_stats.issued_count+
+        ' · Номинал: '+Number(data.coupon_stats.nominal_value_rub).toLocaleString("ru-RU")+
+        ' ₽ · Потрачено: '+Number(data.coupon_stats.coins_spent).toLocaleString("ru-RU")+
+        ' · Остаток: '+Number(data.coupon_stats.coins_remaining).toLocaleString("ru-RU")+
+        (data.coupon_stats.untracked_count?' · Старых без детализации: '+data.coupon_stats.untracked_count:'')+'</p>'+
         '<h4>История записей и оплат</h4>'+visits+
         '<button type="button" class="secondary" data-crm-coins="'+c.telegram_id+'">Перейти к начислению / списанию коинов</button>'+
         '</section>';

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from uuid import UUID
 
 from app.auth import require_telegram_user
-from app.bonuses import coin_expiry_date
+from app.bonuses import calculate_coupon_coin_balance, coin_expiry_date
 from app.config import settings
 from app.database import get_connection
 
@@ -460,6 +460,55 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
                 (client["id"],),
             )
             spins = await cur.fetchone()
+            await cur.execute(
+                """
+                SELECT ws.id, ws.prize_title_snapshot, ws.created_at,
+                       ws.coins_awarded, e.amount AS ledger_awarded,
+                       COALESCE(consumed.coins_spent, 0)::int AS ledger_spent,
+                       e.expires_at AS ledger_expires_at,
+                       ws.coins_expire_at AS recorded_expires_at
+                FROM wheel_spins ws
+                LEFT JOIN coin_transactions e
+                  ON e.wheel_spin_id = ws.id AND e.transaction_type = 'earn'
+                LEFT JOIN LATERAL (
+                    SELECT SUM(c.amount) AS coins_spent
+                    FROM coin_lot_consumptions c
+                    WHERE c.earn_transaction_id = e.id
+                ) consumed ON TRUE
+                WHERE ws.client_id = %s AND COALESCE(ws.coins_awarded, 0) > 0
+                ORDER BY ws.created_at DESC
+                LIMIT 200
+                """
+                ,
+                (client["id"],),
+            )
+            coupon_rows = await cur.fetchall()
+
+    coupons = []
+    for row in coupon_rows:
+        expiry = row["ledger_expires_at"] or row["recorded_expires_at"]
+        tracked_award = row["ledger_awarded"]
+        spent = row["ledger_spent"] if tracked_award is not None else None
+        remaining, status = calculate_coupon_coin_balance(tracked_award, spent or 0, expiry)
+        coupons.append({
+            "spin_id": row["id"],
+            "prize_title": row["prize_title_snapshot"],
+            "won_at": row["created_at"].isoformat(),
+            "nominal_rub": row["coins_awarded"],
+            "coins_awarded": row["coins_awarded"],
+            "coins_spent": spent,
+            "coins_remaining": remaining,
+            "expires_at": expiry.isoformat() if expiry else None,
+            "status": status,
+            "ledger_tracked": tracked_award is not None,
+        })
+    coupon_stats = {
+        "issued_count": len(coupons),
+        "nominal_value_rub": sum(item["nominal_rub"] for item in coupons),
+        "coins_spent": sum(item["coins_spent"] or 0 for item in coupons),
+        "coins_remaining": sum(item["coins_remaining"] or 0 for item in coupons),
+        "untracked_count": sum(not item["ledger_tracked"] for item in coupons),
+    }
     return {
         "client": {
             "telegram_id": client["telegram_id"], "username": client["telegram_username"],
@@ -473,6 +522,8 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
             "coins_earned": coins["earned"], "coins_spent": coins["spent"],
             "coin_balance": coins["balance"], "wheel_spins_count": spins["spins_count"],
         },
+        "coupon_stats": coupon_stats,
+        "money_coupons": coupons,
         "services": [{"name": row["name"], "times": row["times"],
                       "listed_value_rub": row["listed_value_rub"]} for row in services],
         "appointments": [{
