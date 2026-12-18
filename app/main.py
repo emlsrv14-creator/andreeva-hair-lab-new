@@ -13,6 +13,7 @@ from app.services import admin_router as admin_services_router
 from app.services import public_router as services_router
 from app.client import router as client_router
 from app.wheel_admin import router as wheel_admin_router
+from app.migrations import run_migrations
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -20,6 +21,7 @@ STATIC_DIR = BASE_DIR / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await run_migrations()
     yield
 
 
