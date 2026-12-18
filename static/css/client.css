@@ -686,3 +686,66 @@ h2{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!importa
 }
 
 .christmas-overlay{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;isolation:isolate}.christmas-item{position:absolute;left:var(--x);top:var(--y);font-size:clamp(17px,5vw,25px);opacity:.48;filter:drop-shadow(0 0 5px rgba(111,157,255,.9)) drop-shadow(0 0 11px rgba(142,91,255,.78)) drop-shadow(0 0 17px rgba(255,105,210,.42));animation:ahlChristmasDrift var(--dur,46s) ease-in-out infinite alternate}@keyframes ahlChristmasDrift{0%{transform:translate3d(0,0,0) rotate(-5deg);opacity:.34}50%{opacity:.62}100%{transform:translate3d(var(--dx),var(--dy),0) rotate(6deg);opacity:.43}}.app-shell{position:relative;z-index:1}.bottom-nav{z-index:5!important}#wheel-view{position:relative;z-index:1}.wheel-brand{font-family:Georgia,'Times New Roman',serif!important;font-size:clamp(17px,4.8vw,23px)!important;font-weight:600;letter-spacing:1.5px!important;color:#fff0ff!important;text-shadow:0 0 5px #ff8be5,0 0 14px #ff38bd,0 0 27px #a52bff,0 0 38px rgba(36,140,255,.55)!important;margin:1px auto 0!important}.brand-ornament{color:#e8cfff;font-size:17px;letter-spacing:8px;text-shadow:0 0 8px #d9a8ff;margin:0 auto 2px}.garland{display:flex;justify-content:space-around;align-items:flex-start;width:min(94%,420px);height:19px;position:relative;border-top:2px solid rgba(196,158,255,.72);border-radius:0 0 50% 50%;margin:2px auto 4px;padding:0 8px;filter:drop-shadow(0 0 4px rgba(174,123,255,.22))}.bulb{position:relative;width:7px;height:10px;flex-shrink:0;margin-top:5px;border-radius:50%;background:#c9b2ff;box-shadow:0 0 5px rgba(201,178,255,.8),0 0 12px rgba(155,119,255,.42);animation:ahlGarlandGlow 3.8s ease-in-out infinite}.bulb:nth-child(2n){animation-delay:.45s}.bulb:nth-child(3n){animation-delay:.9s}.bulb:nth-child(4n){animation-delay:1.35s}.bulb:nth-child(5n){animation-delay:1.8s}@keyframes ahlGarlandGlow{0%,100%{background:#c9b2ff;box-shadow:0 0 5px rgba(201,178,255,.8),0 0 12px rgba(155,119,255,.42);opacity:.78}25%{background:#ffb9df;box-shadow:0 0 6px rgba(255,185,223,.85),0 0 14px rgba(255,112,197,.45);opacity:1}50%{background:#a9d8ff;box-shadow:0 0 6px rgba(169,216,255,.85),0 0 14px rgba(94,159,255,.48);opacity:.9}75%{background:#d9c0ff;box-shadow:0 0 6px rgba(217,192,255,.85),0 0 14px rgba(164,115,255,.48);opacity:1}}.secondary-wheel-button{display:block;width:min(82%,330px);min-height:43px;margin:7px auto 0!important;padding:10px 14px!important;font-size:13px!important;border-radius:14px!important}.share-wheel-button{background:linear-gradient(110deg,rgba(76,51,105,.86),rgba(47,54,102,.86))!important;border-color:rgba(193,163,255,.62)!important}@media(prefers-reduced-motion:reduce){.christmas-item,.bulb{animation:none!important}}
+
+
+/* Brighter festive landing: visible ornaments, multicolor twinkling and compact actions. */
+body.client-page{
+ background:
+  radial-gradient(ellipse at 50% 12%,rgba(151,65,205,.27),transparent 47%),
+  radial-gradient(ellipse at 8% 52%,rgba(193,55,167,.13),transparent 40%),
+  radial-gradient(ellipse at 94% 76%,rgba(77,105,220,.15),transparent 42%),
+  linear-gradient(145deg,#0c0715 0%,#21102e 48%,#0b0918 100%)!important;
+}
+.christmas-overlay{z-index:0!important;overflow:hidden}
+.christmas-item{
+ font-size:clamp(23px,7vw,34px)!important;
+ opacity:.78!important;
+ filter:drop-shadow(0 0 7px rgba(255,255,255,.9)) drop-shadow(0 0 15px rgba(195,104,255,.9)) drop-shadow(0 0 24px rgba(255,100,207,.52))!important;
+ animation:ahlChristmasDrift var(--dur,38s) ease-in-out infinite alternate,var(--twinkle,ahlChristmasTwinkle) 4.2s ease-in-out infinite!important;
+ animation-delay:var(--delay,0s)!important;
+}
+@keyframes ahlChristmasTwinkle{0%,100%{opacity:.52;filter:brightness(.9) drop-shadow(0 0 6px #dca7ff)}50%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 12px #fff) drop-shadow(0 0 25px #c46bff)}}
+.wheel-brand-panel{
+ width:min(94%,420px);margin:7px auto 8px;padding:12px 12px 10px;
+ border:1px solid rgba(207,151,255,.78);border-radius:17px;
+ background:linear-gradient(110deg,rgba(68,31,104,.88),rgba(99,43,139,.82),rgba(48,34,105,.9));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 12px rgba(184,89,255,.55),0 0 28px rgba(142,63,230,.38);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.wheel-brand-panel .wheel-brand{
+ margin:0!important;color:#fff4ff!important;
+ text-shadow:0 0 5px #fff,0 0 12px #dc91ff,0 0 24px #a84cff,0 0 36px rgba(164,90,255,.9)!important;
+ letter-spacing:.19em!important;
+}
+.garland{
+ height:30px!important;width:100%!important;max-width:480px!important;
+ border-top:3px solid rgba(226,192,255,.92)!important;
+ filter:drop-shadow(0 0 5px rgba(214,157,255,.7))!important;
+ margin:0 auto 5px!important;
+}
+.garland:before{content:"";position:absolute;left:2%;right:2%;top:-4px;height:24px;border-top:2px solid rgba(255,220,250,.35);border-radius:0 0 50% 50%;pointer-events:none}
+.bulb{
+ width:10px!important;height:15px!important;margin-top:8px!important;border-radius:45% 45% 50% 50%!important;
+ background:#fff!important;opacity:1!important;
+ box-shadow:0 0 5px currentColor,0 0 12px currentColor,0 0 23px currentColor!important;
+ animation:ahlBulbMulticolor 2.4s ease-in-out infinite!important;
+}
+.bulb:nth-child(6n+1){color:#ff75d7!important;animation-delay:-.2s!important}
+.bulb:nth-child(6n+2){color:#ffe28a!important;animation-delay:-.65s!important}
+.bulb:nth-child(6n+3){color:#8fe8ff!important;animation-delay:-1.1s!important}
+.bulb:nth-child(6n+4){color:#c99aff!important;animation-delay:-1.55s!important}
+.bulb:nth-child(6n+5){color:#a7ffcf!important;animation-delay:-2s!important}
+.bulb:nth-child(6n){color:#ff9e9e!important;animation-delay:-2.3s!important}
+@keyframes ahlBulbMulticolor{
+ 0%,100%{background:currentColor;opacity:.62;transform:scale(.88);filter:brightness(.85);box-shadow:0 0 4px currentColor,0 0 9px currentColor}
+ 45%{background:#fff;opacity:1;transform:scale(1.22);filter:brightness(1.5);box-shadow:0 0 8px currentColor,0 0 18px currentColor,0 0 30px currentColor}
+}
+.wheel-quick-actions{
+ width:min(100%,390px);margin:12px auto 2px;display:grid;grid-template-columns:1fr 1fr;gap:9px;
+}
+.wheel-quick-actions .secondary-wheel-button{
+ width:100%!important;min-height:48px!important;margin:0!important;padding:10px 8px!important;
+ font-size:clamp(10px,2.9vw,12px)!important;line-height:1.2!important;
+}
+@media(max-width:360px){.wheel-quick-actions{gap:6px}.wheel-quick-actions .secondary-wheel-button{font-size:10px!important;padding:9px 5px!important}}
+@media(prefers-reduced-motion:reduce){.christmas-item,.bulb{animation:none!important}}
