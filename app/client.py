@@ -326,10 +326,18 @@ def normalize_client_search_query(value: str) -> str:
 
 
 @router.get("/api/admin/clients/search")
-async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(require_admin)):
+async def search_clients(
+    q: str = "",
+    segment: str = "all",
+    limit: int = 30,
+    admin: dict = Depends(require_admin),
+):
     query = normalize_client_search_query(q)
     if len(q) > 100:
         raise HTTPException(status_code=422, detail="Search query is too long")
+    allowed_segments = {"all", "new", "regular", "vip", "return"}
+    if segment not in allowed_segments:
+        raise HTTPException(status_code=422, detail="Invalid client segment")
     limit = max(1, min(limit, 50))
     async with await get_connection() as conn:
         async with conn.cursor() as cur:
@@ -368,14 +376,32 @@ async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(req
                     OR COALESCE(c.first_name,'') ILIKE %s
                     OR COALESCE(c.last_name,'') ILIKE %s
                     OR (COALESCE(c.first_name,'') || ' ' || COALESCE(c.last_name,'')) ILIKE %s)
+                  AND (
+                    %s = 'all'
+                    OR (%s = 'new' AND COALESCE(v.visits_count, 0) = 0)
+                    OR (%s = 'regular' AND COALESCE(v.recent_visits_count, 0) >= 3)
+                    OR (%s = 'vip' AND COALESCE(p.total_spent_rub, 0) >= 30000)
+                    OR (%s = 'return' AND v.last_visit_at <= now() - interval '60 days')
+                  )
                 ORDER BY v.last_visit_at DESC NULLS LAST, c.created_at DESC
                 LIMIT %s
                 """,
                 (query, f"%{query}%", f"%{query}%", f"%{query}%", f"%{query}%",
-                 f"%{query}%", limit),
+                 f"%{query}%", segment, segment, segment, segment, segment, limit),
             )
             rows = await cur.fetchall()
-    return {"clients": [{
+    clients = []
+    for row in rows:
+        segments = []
+        if row["visits_count"] == 0:
+            segments.append("new")
+        if row["recent_visits_count"] >= 3:
+            segments.append("regular")
+        if row["total_spent_rub"] >= 30000:
+            segments.append("vip")
+        if row["last_visit_at"] and (datetime.now(timezone.utc) - row["last_visit_at"].replace(tzinfo=timezone.utc)).days >= 60:
+            segments.append("return")
+        clients.append({
         "telegram_id": row["telegram_id"],
         "username": row["telegram_username"],
         "first_name": row["first_name"],
@@ -383,12 +409,15 @@ async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(req
         "phone": row["phone"],
         "created_at": row["created_at"].isoformat(),
         "visits_count": row["visits_count"],
+        "recent_visits_count": row["recent_visits_count"],
         "total_spent_rub": row["total_spent_rub"],
+        "segments": segments,
         "last_visit_at": row["last_visit_at"].isoformat() if row["last_visit_at"] else None,
         "coins_earned": row["coins_earned"],
         "coins_spent": row["coins_spent"],
         "coin_balance": row["coin_balance"],
-    } for row in rows]}
+    })
+    return {"clients": clients}
 
 
 @router.get("/api/admin/money-coupons")
