@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - feature/client-booking-flow
+  pull_request:
+    branches:
+      - feature/client-booking-flow
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Run tests
+        env:
+          APP_SECRET_KEY: test-only-secret
+          DATABASE_URL: postgresql://unused:unused@localhost:5432/unused
+        run: pytest -q
