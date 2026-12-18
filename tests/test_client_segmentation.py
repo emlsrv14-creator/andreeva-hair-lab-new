@@ -21,3 +21,14 @@ def test_crm_ui_has_segment_filter_and_client_tags():
     assert 'value="return"' in source
     assert 'segment="+encodeURIComponent(segment)' in source
     assert "crm-segment-tags" in source
+
+
+def test_client_summary_includes_coin_transaction_history():
+    backend = Path("app/client.py").read_text(encoding="utf-8")
+    admin = Path("static/admin.html").read_text(encoding="utf-8")
+
+    assert '"coin_history": [{' in backend
+    assert "FROM coin_transactions" in backend
+    assert '"expires_at": row["expires_at"].isoformat()' in backend
+    assert "'<h4>История коинов</h4>'" in admin
+    assert "data.coin_history.map" in admin
