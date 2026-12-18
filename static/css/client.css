@@ -495,3 +495,28 @@
   box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 0 16px rgba(104,185,225,.12),0 8px 24px rgba(0,7,18,.24);
  }
 }
+
+
+/* Full-screen winter composition: one continuous backdrop behind content and fixed nav. */
+@media(max-width:600px){
+  body.client-page{
+    background-color:#061426!important;
+    background-image:
+      linear-gradient(180deg,rgba(3,14,30,.08) 0%,rgba(3,14,30,.12) 58%,rgba(3,14,30,.24) 100%),
+      url('/static/img/winter-home-background.webp')!important;
+    background-repeat:no-repeat!important;
+    background-position:center top!important;
+    background-size:cover!important;
+  }
+  body.client-page:before,
+  body.client-page:after{display:none!important;content:none!important;}
+  .app-shell{background:transparent!important;}
+  #home-view.home-screen{background:transparent!important;}
+  .bottom-nav{
+    background:linear-gradient(145deg,rgba(10,38,69,.82),rgba(4,20,40,.9))!important;
+    border:1px solid rgba(185,224,255,.42)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 26px rgba(0,0,0,.24),0 0 18px rgba(88,174,235,.12)!important;
+    backdrop-filter:blur(16px) saturate(125%)!important;
+    -webkit-backdrop-filter:blur(16px) saturate(125%)!important;
+  }
+}
