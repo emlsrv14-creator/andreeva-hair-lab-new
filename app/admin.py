@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_telegram_user
 from app.config import settings
 from app.database import get_connection
+from app.notifications import notify_client_appointment_status
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -183,7 +184,7 @@ async def update_appointment_status(
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
-                    "SELECT id, status FROM appointments WHERE id = %s FOR UPDATE",
+                    "SELECT a.id, a.status, a.starts_at, c.telegram_id FROM appointments a JOIN clients c ON c.id=a.client_id WHERE a.id = %s FOR UPDATE OF a",
                     (appointment_id,),
                 )
                 appointment = await cur.fetchone()
@@ -206,4 +207,8 @@ async def update_appointment_status(
                     """,
                     (admin["telegram_id"], appointment_id, payload.status),
                 )
+    await notify_client_appointment_status(
+        telegram_id=appointment["telegram_id"], appointment_id=updated["id"],
+        starts_at=appointment["starts_at"], status=updated["status"], admin_note=payload.admin_note,
+    )
     return {"appointment": {"id": updated["id"], "status": updated["status"]}}
