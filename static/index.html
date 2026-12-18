@@ -11,15 +11,21 @@
 </head>
 <body class="client-page">
   <main class="app-shell">
-    <p class="eyebrow">ANDREEVA HAIR LAB</p>
-    <h1>Пространство ухода</h1>
-    <p class="muted">Выберите нужный раздел</p>
-    <nav class="main-actions" aria-label="Основное меню">
-      <button class="action-card" data-section="booking">Записаться</button>
-      <button class="action-card" data-section="wheel">Колесо удачи</button>
-      <button class="action-card" data-section="cabinet">Мой кабинет</button>
-    </nav>
-    <p class="status" id="app-status">Приложение готово к настройке</p>
+    <section id="home-view">
+      <p class="eyebrow">ANDREEVA HAIR LAB</p>
+      <h1>Пространство ухода</h1>
+      <p class="muted">Выберите нужный раздел</p>
+      <nav class="main-actions" aria-label="Основное меню">
+        <button class="action-card" data-section="booking">Записаться</button>
+        <button class="action-card" data-section="wheel">Колесо удачи</button>
+        <button class="action-card" data-section="cabinet">Мой кабинет</button>
+      </nav>
+      <p class="status" id="app-status">Приложение готово</p>
+    </section>
+    <section id="cabinet-view" hidden>
+      <button class="action-card cabinet-back" id="cabinet-back">← Назад</button>
+      <div id="cabinet-content"></div>
+    </section>
   </main>
   <script src="/static/js/app.js"></script>
 </body>
