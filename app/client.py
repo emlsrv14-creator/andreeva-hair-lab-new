@@ -107,6 +107,7 @@ async def client_profile(auth: dict = Depends(require_telegram_user)):
             "telegram_id": client["telegram_id"], "username": client["telegram_username"],
             "first_name": client["first_name"], "last_name": client["last_name"],
             "phone": client["phone"], "created_at": client["created_at"].isoformat(),
+            "marketing_consent": client["marketing_consent"],
         },
         "coin_balance": balance,
         "coin_history": [{
@@ -122,6 +123,107 @@ async def client_profile(auth: dict = Depends(require_telegram_user)):
             "paid_at": r["entered_at"].isoformat() if r["entered_at"] else None,
         } for r in appointments],
     }
+
+
+
+
+class MarketingConsentUpdate(BaseModel):
+    enabled: bool
+
+
+@router.post("/api/client/marketing-consent")
+async def update_marketing_consent(payload: MarketingConsentUpdate, auth: dict = Depends(require_telegram_user)):
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                UPDATE clients SET marketing_consent=%s, marketing_consent_updated_at=now(),
+                    updated_at=now()
+                WHERE telegram_id=%s
+                RETURNING marketing_consent
+                """,
+                (payload.enabled, auth["telegram_id"]),
+            )
+            row = await cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Client profile not found")
+    return {"marketing_consent": row["marketing_consent"]}
+
+
+class MarketingBroadcastRequest(BaseModel):
+    segment: str = Field(pattern="^(all|new|regular|vip|return)$")
+    message: str = Field(min_length=1, max_length=4000)
+
+
+async def _marketing_recipients(cur, segment: str):
+    await cur.execute(
+        """
+        SELECT c.telegram_id
+        FROM clients c
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*) FILTER (WHERE a.status='completed')::int AS visits_count,
+                 COUNT(*) FILTER (WHERE a.status='completed' AND a.starts_at >= now()-interval '90 days')::int AS recent_visits_count,
+                 MAX(a.starts_at) FILTER (WHERE a.status='completed') AS last_visit_at
+          FROM appointments a WHERE a.client_id=c.id
+        ) v ON TRUE
+        LEFT JOIN LATERAL (
+          SELECT COALESCE(SUM(p.actual_amount_rub),0)::bigint AS total_spent_rub
+          FROM appointments a JOIN payments p ON p.appointment_id=a.id
+          WHERE a.client_id=c.id AND a.status='completed'
+        ) p ON TRUE
+        WHERE c.marketing_consent=TRUE
+          AND (%s='all'
+            OR (%s='new' AND COALESCE(v.visits_count,0)=0)
+            OR (%s='regular' AND COALESCE(v.recent_visits_count,0)>=3)
+            OR (%s='vip' AND COALESCE(p.total_spent_rub,0)>=30000)
+            OR (%s='return' AND v.last_visit_at<=now()-interval '60 days'))
+        ORDER BY c.telegram_id
+        """,
+        (segment, segment, segment, segment, segment),
+    )
+    return await cur.fetchall()
+
+
+@router.post("/api/admin/marketing/preview")
+async def preview_marketing_broadcast(payload: MarketingBroadcastRequest, admin: dict = Depends(require_admin)):
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            recipients = await _marketing_recipients(cur, payload.segment)
+    return {"segment": payload.segment, "eligible_count": len(recipients), "message": payload.message}
+
+
+@router.post("/api/admin/marketing/send")
+async def send_marketing_broadcast(payload: MarketingBroadcastRequest, admin: dict = Depends(require_admin)):
+    if not settings.telegram_bot_token:
+        raise HTTPException(status_code=503, detail="Telegram bot is not configured")
+    from aiogram import Bot
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            recipients = await _marketing_recipients(cur, payload.segment)
+    bot = Bot(token=settings.telegram_bot_token)
+    sent = 0
+    failed = 0
+    try:
+        for recipient in recipients:
+            try:
+                await bot.send_message(chat_id=recipient["telegram_id"], text=payload.message)
+                sent += 1
+            except Exception:
+                failed += 1
+                logger.exception("Marketing broadcast failed for Telegram ID %s", recipient["telegram_id"])
+    finally:
+        await bot.session.close()
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, details)
+                VALUES (%s, 'marketing_broadcast', 'client_segment',
+                        jsonb_build_object('segment', %s, 'sent', %s, 'failed', %s))
+                """,
+                (admin["telegram_id"], payload.segment, sent, failed),
+            )
+    return {"ok": True, "sent": sent, "failed": failed, "eligible": len(recipients)}
 
 
 @router.post("/api/admin/clients/{telegram_id}/coins")
