@@ -749,3 +749,65 @@ body.client-page{
 }
 @media(max-width:360px){.wheel-quick-actions{gap:6px}.wheel-quick-actions .secondary-wheel-button{font-size:10px!important;padding:9px 5px!important}}
 @media(prefers-reduced-motion:reduce){.christmas-item,.bulb{animation:none!important}}
+
+
+/* Soft amethyst neon finish across controls, wheel and glass navigation. */
+.action-card,.spin-button,.booking-submit,.secondary-wheel-button,.home-booking-card,.home-shortcut{
+ box-shadow:
+  inset 0 1px 5px rgba(255,255,255,.28),
+  0 0 7px rgba(244,151,232,.28),
+  0 0 16px rgba(166,91,255,.22),
+  0 7px 20px rgba(4,0,14,.22)!important;
+ transition:box-shadow .22s ease,filter .22s ease,transform .18s ease!important;
+}
+.action-card:active,.spin-button:active,.booking-submit:active,.secondary-wheel-button:active,
+.home-booking-card:active,.home-shortcut:active{
+ box-shadow:inset 0 1px 7px rgba(255,255,255,.32),0 0 11px rgba(239,139,255,.48),0 0 22px rgba(153,93,255,.32)!important;
+}
+.wheel-disc.has-sectors{
+ filter:saturate(1.13) brightness(1.09);
+ box-shadow:
+  0 0 0 5px rgba(166,95,217,.17),
+  0 0 9px rgba(222,133,255,.46),
+  0 0 19px rgba(183,83,255,.38),
+  0 0 31px rgba(111,91,255,.24),
+  inset 0 0 28px rgba(8,3,18,.62)!important;
+}
+.wheel-disc.has-sectors:before{
+ border-color:rgba(238,204,255,.7)!important;
+ box-shadow:inset 0 0 12px rgba(194,120,255,.16),0 0 8px rgba(207,132,255,.24);
+}
+.wheel-disc.has-sectors:after{
+ background:
+  repeating-conic-gradient(from 0deg,rgba(255,232,255,.44) 0deg .45deg,transparent .45deg 30deg),
+  radial-gradient(circle at 50% 50%,transparent 55%,rgba(201,119,255,.11) 100%)!important;
+}
+.wheel-stage{filter:drop-shadow(0 0 7px rgba(174,89,255,.20)) drop-shadow(0 0 15px rgba(221,91,210,.12));}
+.bottom-nav{
+ border-color:rgba(195,137,255,.62)!important;
+ box-shadow:
+  inset 0 1px 0 rgba(255,255,255,.18),
+  0 -3px 18px rgba(147,75,255,.16),
+  0 0 12px rgba(180,93,255,.20),
+  0 10px 28px rgba(0,0,0,.3)!important;
+}
+.bottom-nav button{
+ border:1px solid rgba(202,157,240,.12)!important;
+ background:linear-gradient(145deg,rgba(120,76,151,.10),rgba(29,17,43,.18))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 8px rgba(161,96,214,.08)!important;
+}
+.bottom-nav button.active{
+ border-color:rgba(218,169,255,.42)!important;
+ background:linear-gradient(145deg,rgba(135,76,171,.32),rgba(61,35,88,.35))!important;
+ box-shadow:inset 0 1px 7px rgba(255,255,255,.12),0 0 9px rgba(205,113,255,.24),0 0 16px rgba(144,94,255,.18)!important;
+}
+.bottom-nav .nav-wave-indicator{
+ box-shadow:inset 0 0 15px rgba(122,70,255,.25),0 0 10px rgba(185,75,255,.28),0 0 19px rgba(91,145,255,.16)!important;
+}
+@media(hover:hover){
+ .action-card:hover,.spin-button:hover,.booking-submit:hover,.secondary-wheel-button:hover,
+ .home-booking-card:hover,.home-shortcut:hover{
+  filter:brightness(1.06);
+  box-shadow:inset 0 1px 6px rgba(255,255,255,.32),0 0 10px rgba(244,151,232,.4),0 0 22px rgba(166,91,255,.3)!important;
+ }
+}
