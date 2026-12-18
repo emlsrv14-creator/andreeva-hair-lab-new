@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from app.admin import SlotCreate, AppointmentStatusUpdate, AppointmentReschedule, router as admin_router
 from app.bonuses import calculate_earned_coins
 from app.client import router as client_router, normalize_client_search_query
+from app.analytics import analytics_period_range, router as analytics_router
 
 
 def test_admin_slot_requires_timezone_aware_datetimes():
@@ -46,3 +47,14 @@ def test_client_search_accepts_username_with_at_prefix():
 def test_client_search_keeps_name_and_telegram_id_queries():
     assert normalize_client_search_query("  Иван  ") == "Иван"
     assert normalize_client_search_query("123456789") == "123456789"
+
+
+def test_analytics_period_range_uses_moscow_business_dates():
+    from datetime import date
+    start, end = analytics_period_range("week", date(2026, 12, 18))
+    assert start.date().isoformat() == "2026-12-14"
+    assert end.date().isoformat() == "2026-12-19"
+
+
+def test_analytics_route_is_registered():
+    assert any(route.path == "/api/admin/analytics" for route in analytics_router.routes)
