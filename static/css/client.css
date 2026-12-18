@@ -42,3 +42,101 @@
 .booking-submit:disabled{opacity:.45;cursor:not-allowed}
 .booking-success{color:#a6eaff;font-weight:700}
 @media(max-width:380px){.client-page{padding:16px}.booking-card{padding:13px}.service-choice strong{font-size:.8rem}}
+
+
+/* Winter details: restrained decoration keeps every control and label readable. */
+.client-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(93, 165, 226, .18), transparent 48%),
+    radial-gradient(ellipse at 50% 110%, rgba(124, 197, 255, .12), transparent 42%);
+}
+.client-page::before,
+.client-page::after {
+  content: "✧  ❄  ✦";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  color: rgba(207, 235, 255, .36);
+  letter-spacing: 1.4rem;
+  font-size: 1.1rem;
+  text-shadow: 0 0 12px rgba(151, 213, 255, .65);
+}
+.client-page::before { top: 12%; left: -1.2rem; transform: rotate(-18deg); }
+.client-page::after { right: -1.2rem; bottom: 13%; transform: rotate(18deg); }
+#wheel-view { position: relative; }
+.wheel-stage {
+  position: relative;
+  width: min(86vw, 370px);
+  margin: 20px auto 24px;
+  padding: 8px 0 12px;
+}
+.wheel-disc {
+  position: relative;
+  z-index: 1;
+  border: 7px solid #d5efff;
+  outline: 1px solid rgba(255,255,255,.62);
+  outline-offset: 4px;
+  background:
+    radial-gradient(circle at center, transparent 0 27%, rgba(255,255,255,.12) 27.5% 28%, transparent 28.5%),
+    conic-gradient(from -15deg,
+      #153b65 0deg 45deg, #3979ad 45deg 90deg,
+      #102e55 90deg 135deg, #5a91bd 135deg 180deg,
+      #153b65 180deg 225deg, #3979ad 225deg 270deg,
+      #102e55 270deg 315deg, #5a91bd 315deg 360deg);
+  box-shadow: 0 0 0 7px rgba(150,211,255,.12), 0 0 18px #75caff, 0 0 44px rgba(57,139,207,.48), inset 0 0 22px rgba(3,19,43,.65);
+  transition: transform 4.8s cubic-bezier(.12,.72,.08,1);
+  will-change: transform;
+}
+.wheel-disc::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(229,247,255,.52);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.wheel-center {
+  position: relative;
+  z-index: 2;
+  border: 3px solid #effaff;
+  background: radial-gradient(circle at 35% 25%, #fff, #b9e8ff 48%, #4f91c5);
+  box-shadow: 0 0 0 5px rgba(205,239,255,.18), 0 0 24px #a5e0ff;
+}
+.wheel-pointer {
+  border-top-color: #f3fbff;
+  filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #64bfff);
+}
+.wheel-spark {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  color: #e8f7ff;
+  text-shadow: 0 0 8px #fff, 0 0 18px #74caff;
+  animation: winterTwinkle 2.8s ease-in-out infinite;
+}
+.wheel-spark-one { top: 13%; left: 2%; font-size: 1.3rem; }
+.wheel-spark-two { top: 37%; right: 0; font-size: 1.5rem; animation-delay: .8s; }
+.wheel-spark-three { bottom: 12%; left: 5%; font-size: 1.1rem; animation-delay: 1.4s; }
+.wheel-ribbon {
+  position: absolute;
+  z-index: 0;
+  top: -4px;
+  right: 12%;
+  width: 58px;
+  height: 24px;
+  border-radius: 50% 50% 8px 8px;
+  background: linear-gradient(180deg,#e9f8ff,#72b7eb 55%,#2c6194);
+  box-shadow: 0 0 14px rgba(123,196,255,.45);
+  transform: rotate(18deg);
+  opacity: .8;
+}
+@keyframes winterTwinkle {
+  0%,100% { opacity: .42; transform: scale(.82); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc, .wheel-spark { transition: none !important; animation: none !important; }
+}
