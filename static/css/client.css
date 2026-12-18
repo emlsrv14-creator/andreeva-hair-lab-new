@@ -311,3 +311,14 @@
 #coin-info-view h2{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:500;}
 #coin-info-view .cabinet-card p{color:#c6d9eb;font-size:13px;line-height:1.55;}
 @media(max-width:360px){.main-actions .action-card{min-height:96px;padding:10px 7px}.main-actions .action-card b{font-size:12px}.home-hero{min-height:205px;}}
+
+
+/* Hand-drawn winter illustration layers: gingerbread, candy cane, lollipop, ribbon, snow */
+.home-screen{isolation:isolate;overflow:visible;padding-top:0;}
+.winter-home-art{position:absolute;z-index:-1;pointer-events:none;left:-15px;right:-15px;top:-2px;width:calc(100% + 30px);height:100%;min-height:640px;object-fit:fill;opacity:.98;filter:drop-shadow(0 8px 18px rgba(80,165,235,.16));}
+.home-hero{background:linear-gradient(180deg,rgba(6,22,47,.12),rgba(6,22,47,.3));border-color:rgba(184,225,255,.1);box-shadow:inset 0 0 35px rgba(95,177,242,.08),0 12px 35px rgba(0,0,0,.12);}
+.home-hero .winter-hero-art{display:none;}
+.main-actions{position:relative;z-index:1;margin-top:8px;}
+.main-actions .action-card{backdrop-filter:blur(7px);background:linear-gradient(145deg,rgba(43,83,132,.83),rgba(6,23,49,.86));border-color:rgba(199,232,255,.48);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -12px 28px rgba(1,9,24,.35),0 8px 20px rgba(0,0,0,.28),0 0 16px rgba(104,186,248,.22);}
+.home-footnote{position:relative;z-index:1;margin-top:22px;text-shadow:0 2px 8px #06152b;}
+@media(max-width:390px){.winter-home-art{left:-12px;width:calc(100% + 24px);min-height:610px;}}
