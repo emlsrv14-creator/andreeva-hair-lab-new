@@ -293,6 +293,15 @@
         ["Выдано купонов 500 ₽",m.coupons_500_issued]
       ];
       $("analytics-metrics").innerHTML=cards.map(x=>'<article class="analytics-stat"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join("");
+      const revenueCard=$("analytics-metrics").firstElementChild;
+      if(revenueCard){
+        const comparison=document.createElement("small");
+        comparison.className="analytics-comparison";
+        comparison.textContent=m.revenue_change_percent===null
+          ? "Нет данных за предыдущий период"
+          : (m.revenue_change_percent>0?"+":"")+m.revenue_change_percent+"% к предыдущему периоду";
+        revenueCard.appendChild(comparison);
+      }
       const services=data.popular_services||[];
       $("analytics-services").innerHTML=services.length?services.map(s=>'<div class="analytics-row"><span>'+esc(s.name)+'</span><b>'+s.visits+'</b><small>'+Number(s.listed_value_rub).toLocaleString("ru-RU")+' ₽ по прайсу</small></div>').join(""):'<p class="muted">Пока нет завершённых процедур.</p>';
       const trend=data.revenue_trend||[], max=Math.max(1,...trend.map(x=>Number(x.revenue_rub)));
