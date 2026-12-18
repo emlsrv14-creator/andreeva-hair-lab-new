@@ -706,6 +706,18 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
             spins = await cur.fetchone()
             await cur.execute(
                 """
+                SELECT transaction_type, amount, description, created_at, expires_at,
+                       appointment_id, wheel_spin_id
+                FROM coin_transactions
+                WHERE client_id=%s
+                ORDER BY created_at DESC
+                LIMIT 100
+                """,
+                (client["id"],),
+            )
+            coin_history_rows = await cur.fetchall()
+            await cur.execute(
+                """
                 SELECT ws.id, ws.prize_title_snapshot, ws.created_at,
                        ws.coins_awarded, e.amount AS ledger_awarded,
                        COALESCE(consumed.coins_spent, 0)::int AS ledger_spent,
@@ -804,6 +816,15 @@ async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_a
         },
         "coupon_stats": coupon_stats,
         "money_coupons": coupons,
+        "coin_history": [{
+            "type": row["transaction_type"],
+            "amount": row["amount"],
+            "description": row["description"],
+            "created_at": row["created_at"].isoformat(),
+            "expires_at": row["expires_at"].isoformat() if row["expires_at"] else None,
+            "appointment_id": row["appointment_id"],
+            "wheel_spin_id": row["wheel_spin_id"],
+        } for row in coin_history_rows],
         "services": [{"name": row["name"], "times": row["times"],
                       "listed_value_rub": row["listed_value_rub"]} for row in services],
         "appointments": [{
