@@ -358,6 +358,8 @@
   document.querySelectorAll("[data-back]").forEach(button => button.addEventListener("click", () => show("home")));
   document.getElementById("cabinet-back")?.addEventListener("click", () => show("home"));
   spinButton?.addEventListener("click", spin);
+
+  document.getElementById("share-wheel-button")?.addEventListener("click", async () => { const url="https://t.me/andreevawheelbot"; const shareText="Попробуй удачу в ANDREEVA HAIR LAB 💜 Крути колесо и получай приятные подарки!"; const shareUrl="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(shareText); try { if(navigator.share) await navigator.share({title:"ANDREEVA HAIR LAB",text:shareText,url}); else if(tg?.openTelegramLink) tg.openTelegramLink(shareUrl); else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);wheelResult.textContent="Ссылка на приложение скопирована 💜";} else window.open(shareUrl,"_blank","noopener"); } catch(error){if(error.name!=="AbortError")wheelResult.textContent="Не удалось открыть меню отправки. Попробуйте ещё раз.";} });
   show("prizes");
   loadWheelPrizes();
 })();
