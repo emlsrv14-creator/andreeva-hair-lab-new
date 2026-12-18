@@ -1,23 +1,4 @@
-:root {
-  color-scheme: dark;
-  --bg: #071426;
-  --panel: #0d2038;
-  --panel-2: #122b49;
-  --text: #edf7ff;
-  --muted: #9eb6cc;
-  --ice: #8edcff;
-  --silver: #c9d9e8;
-  --line: rgba(142, 220, 255, .22);
-  --glow: 0 0 24px rgba(80, 183, 255, .14);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-* { box-sizing: border-box; }
-html, body { min-height: 100%; margin: 0; }
-body {
-  background: radial-gradient(ellipse at 50% -20%, #183b60 0, var(--bg) 58%);
-  color: var(--text);
-}
-button { font: inherit; }
-.eyebrow { color: var(--ice); letter-spacing: .22em; font-size: .72rem; font-weight: 700; }
-h1 { margin: .5rem 0; font-size: clamp(1.8rem, 7vw, 2.6rem); }
-.muted { color: var(--muted); }
+
+/* ANDREEVA HAIR LAB — unified premium visual system */
+:root{color-scheme:dark;--bg:#070b13;--panel:#0d1420;--panel-2:#131e2d;--text:#f2f6fb;--muted:#9baabd;--ice:#b9d8ee;--silver:#dce6ef;--line:rgba(190,218,239,.16);--glow:0 12px 36px rgba(0,0,0,.28);--accent-soft:rgba(159,202,231,.12);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{background:radial-gradient(ellipse at 50% -18%,rgba(83,122,158,.22),transparent 46%),linear-gradient(180deg,#0a101a 0%,var(--bg) 62%);color:var(--text);-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button{color:inherit}a{color:var(--ice)}.eyebrow{color:#c3d9ea;letter-spacing:.24em;font-size:.68rem;font-weight:700;text-transform:uppercase}h1,h2,h3{letter-spacing:-.025em}h1{font-size:clamp(1.9rem,7vw,2.7rem)}.muted{color:var(--muted)}::selection{background:rgba(159,202,231,.3);color:#fff}
