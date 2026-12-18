@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420">
+<defs>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2fcff"/><stop offset=".18" stop-color="#9bdcff"/><stop offset=".48" stop-color="#2876c4"/><stop offset=".72" stop-color="#0d3a75"/><stop offset="1" stop-color="#c5efff"/></linearGradient>
+ <linearGradient id="icing" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#d9f3ff"/><stop offset="1" stop-color="#75b9ed"/></linearGradient>
+ <linearGradient id="cookie" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d6a0"/><stop offset=".55" stop-color="#bd7444"/><stop offset="1" stop-color="#7f422e"/></linearGradient>
+ <linearGradient id="candy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#9be0ff"/><stop offset=".6" stop-color="#328bd0"/><stop offset="1" stop-color="#effaff"/></linearGradient>
+ <radialGradient id="shine"><stop stop-color="#dff7ff" stop-opacity=".85"/><stop offset="1" stop-color="#72bfff" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- ribbon swoosh and heart at top -->
+<g filter="url(#shadow)">
+ <path d="M-25 145C120 95 176 8 300 34c88 18 105 93 193 58 74-29 86-100 176-89 68 8 79 60 136 52 54-7 78-48 141-47" stroke="#05234b" stroke-width="42" opacity=".55" fill="none"/>
+ <path d="M-25 130C120 80 176-7 300 19c88 18 105 93 193 58 74-29 86-100 176-89 68 8 79 60 136 52 54-7 78-48 141-47" stroke="url(#blue)" stroke-width="36" fill="none"/>
+ <path d="M-25 121C120 71 176-16 300 10c88 18 105 93 193 58 74-29 86-100 176-89 68 8 79 60 136 52" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none"/>
+ <path d="M130 105C85 62 26 78 35 127c7 38 79 83 79 83s76-55 82-96c8-48-46-64-66-9Z" fill="url(#blue)" stroke="#dff7ff" stroke-width="7"/>
+ <path d="M144 119c-21-26-52-16-48 8 3 19 37 42 37 42s41-30 43-51c3-20-22-29-32 1Z" stroke="#fff" stroke-width="5" fill="none"/>
+</g>
+<!-- snowflake -->
+<g transform="translate(1035 115)" stroke="#e9f9ff" stroke-width="8" stroke-linecap="round" filter="url(#glow)">
+ <path d="M0-76V76M-66-38L66 38M-66 38L66-38"/>
+ <path d="m0-76-17 22m17-22 17 22M0 76l-17-22m17 22 17-22M-66-38l27 2m-27-2 10 24m149 52-27-2m27 2-10-24M-66 38l27-2m-27 2 10-24m122-14-27 2m27-2-10 24"/>
+</g>
+<!-- snowbank base -->
+<path d="M0 335c92-35 146-4 224-27 76-23 131-9 206 13 73 22 127-19 204-16 93 4 120 33 205 14 95-21 157-37 238-3 53 22 85 10 123-4v108H0Z" fill="#d9f2ff" opacity=".2"/>
+<path d="M0 354c89-40 150-10 220-29 85-24 140 7 211 17 88 12 135-29 218-21 79 7 131 35 208 13 90-26 153-25 229 4 48 18 79 8 114-5v87H0Z" fill="url(#icing)" opacity=".92"/>
+<path d="M0 367c102-30 163 5 244-14 80-19 133 16 214 17 87 1 124-25 207-16 79 9 133 30 210 8 93-26 159-17 234 9 43 15 65 6 91-3" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".9"/>
+<!-- blue candy cane left -->
+<g transform="translate(115 290) rotate(-23)" filter="url(#shadow)">
+ <path d="M-40 105V-5c0-91 132-91 132 0v34" stroke="#e9f9ff" stroke-width="47" stroke-linecap="round" fill="none"/>
+ <path d="M-40 105V-5c0-91 132-91 132 0v34" stroke="url(#candy)" stroke-width="37" stroke-linecap="round" fill="none"/>
+ <path d="M-55 27l34-25m-34 60 34-25m-34 60 34-25M48-61l29 28M66-82l28 28M75-35l29 28" stroke="#fff" stroke-width="12" opacity=".88"/>
+</g>
+<!-- lollipop right -->
+<g transform="translate(1060 310) rotate(15)" filter="url(#shadow)">
+ <path d="M0 20v91" stroke="#dff5ff" stroke-width="12" stroke-linecap="round"/>
+ <circle r="82" fill="#eaf9ff" stroke="#fff" stroke-width="8"/>
+ <circle r="71" fill="url(#candy)"/>
+ <path d="M-49-48C-8-83 48-52 49-10c1 31-23 50-54 50-37 0-51 26-28 47M-57-14C-30-45 16-43 30-10c13 31-10 51-39 51-23 0-32 19-21 34" stroke="#fff" stroke-width="17" stroke-linecap="round" fill="none"/>
+</g>
+<!-- gingerbread heart -->
+<g transform="translate(860 285) rotate(10)" filter="url(#shadow)">
+ <path d="M0 23C-53-20-98-44-78-84c19-39 65-32 78 6 13-38 59-45 78-6C98-21 53 4 0 62Z" fill="url(#cookie)" stroke="#f8d7a8" stroke-width="8"/>
+ <path d="M-56-52c-9-13 3-28 18-21m-18 21 18 13m76-13c9-13-3-28-18-21m18 21-18 13M-48-5c25 15 71 15 96 0" stroke="url(#icing)" stroke-width="9" stroke-linecap="round" fill="none"/>
+ <path d="M-5-49v75m-32-37 32 19 32-19m-58 43 26-15 26 15" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+ <circle cx="-28" cy="-23" r="4" fill="#fff"/><circle cx="28" cy="-23" r="4" fill="#fff"/>
+</g>
+<!-- gingerbread star -->
+<g transform="translate(300 328) rotate(-13)" filter="url(#shadow)">
+ <path d="m0-68 20 43 48 6-35 33 9 48L0 39l-42 23 9-48-35-33 48-6Z" fill="url(#cookie)" stroke="#f5d6aa" stroke-width="8"/>
+ <path d="m0-43 13 30 33 4-24 23 6 32L0 31l-28 15 6-32-24-23 33-4Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M-25-3h50M0-29v58" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- little pine branches and glints -->
+<g stroke="#c7edff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".85">
+ <path d="M500 372l-15-36m15 36 18-38m-18 38-1-45m-1 23-22-9m22 9 19-12M700 374l-17-39m17 39 17-38m-17 38-1-46m-1 25-21-10m21 10 20-12"/>
+</g>
+<g fill="#fff" filter="url(#glow)"><path d="M560 280v30m-15-15h30m-25-10 20 20m0-20-20 20" stroke="#fff" stroke-width="3"/><circle cx="440" cy="320" r="4"/><circle cx="740" cy="285" r="4"/><circle cx="970" cy="240" r="5"/><circle cx="200" cy="250" r="4"/></g>
+</svg>
