@@ -320,5 +320,5 @@
   document.querySelectorAll("[data-back]").forEach(button => button.addEventListener("click", () => show("home")));
   document.getElementById("cabinet-back")?.addEventListener("click", () => show("home"));
   spinButton?.addEventListener("click", spin);
-  show("home");
+  show("prizes");
 })();
