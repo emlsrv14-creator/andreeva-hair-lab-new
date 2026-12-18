@@ -563,3 +563,96 @@ body.client-page:before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .information-service span{color:#e0b5fa;font-weight:700;font-size:13px;}
 .information-service small{grid-column:1/-1;color:#bfaecb;font-size:11px;}
 @media(max-width:390px){.home-booking-card{min-height:158px;padding:18px}.home-shortcut{min-height:108px}.home-screen{gap:14px!important;padding-top:30px!important;}}
+
+
+/* ANDREEVA legacy visual language — restored from the supplied original project. */
+:root{
+ --ahl-plum:#160d22;--ahl-violet:#321b45;--ahl-lavender:#d8b5f2;
+ --ahl-pink:#f18bd8;--ahl-blue:#73bfff;--ahl-line:rgba(207,151,241,.52);
+}
+html,body.client-page{background:#090611!important;color:#f8edff!important;}
+body.client-page{
+ background:
+  radial-gradient(ellipse at 50% 34%,rgba(113,44,151,.34) 0%,transparent 48%),
+  radial-gradient(ellipse at 0% 12%,rgba(183,54,151,.19),transparent 42%),
+  radial-gradient(ellipse at 100% 82%,rgba(54,73,170,.2),transparent 42%),
+  linear-gradient(145deg,#08050d 0%,#1b0d27 48%,#070611 100%)!important;
+}
+body.client-page:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.22;
+ background-image:radial-gradient(1.5px 1.5px at 22px 30px,#fff 98%,transparent),radial-gradient(2px 2px at 110px 140px,#d8b8ee 98%,transparent),radial-gradient(1.5px 1.5px at 210px 80px,#b879e8 98%,transparent);
+ background-size:260px 220px;
+}
+.app-shell{background:transparent!important;}
+#home-view,#wheel-view,#booking-view,#cabinet-view,#information-view,#coin-info-view{color:#f8edff;}
+.eyebrow{color:#d8a9eb!important;letter-spacing:.34em!important;font-size:10px!important;text-transform:uppercase;}
+h2{font-family:Georgia,'Times New Roman',serif!important;font-weight:400!important;color:#f7e9ff!important;text-shadow:0 0 18px rgba(205,131,255,.22);}
+.muted{color:#cbb6d9!important;}
+/* Original plum glass cards */
+.booking-card,.information-card,.cabinet-card,.coin-info-hero{
+ border:1px solid rgba(207,151,241,.34)!important;border-radius:19px!important;
+ background:linear-gradient(145deg,rgba(79,43,96,.48),rgba(22,14,32,.88))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 26px rgba(0,0,0,.2),0 0 18px rgba(169,91,211,.08)!important;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.booking-card h3,.information-card h3,.cabinet-card h3{color:#f0dcfb!important;font-family:Georgia,serif!important;font-weight:400!important;}
+.service-choice,.slot-choice,.booking-view input,.booking-view textarea,.booking-view select{
+ border-color:rgba(190,133,224,.4)!important;background:rgba(31,19,43,.78)!important;color:#f8edff!important;
+}
+.action-card,.spin-button,.booking-submit{
+ border:1px solid rgba(255,174,232,.78)!important;border-radius:16px!important;
+ background:linear-gradient(110deg,rgba(220,105,194,.78),rgba(139,83,194,.82) 52%,rgba(86,119,204,.76))!important;
+ color:#fff7ff!important;box-shadow:0 0 8px rgba(255,130,210,.48),0 0 20px rgba(171,93,226,.32),inset 0 1px 5px rgba(255,255,255,.3)!important;
+ text-shadow:0 1px 8px rgba(255,255,255,.22);
+}
+/* Wheel stage — same luminous amethyst treatment as the reference */
+#wheel-view{padding:10px 12px 112px!important;text-align:center;}
+#wheel-view h2{font-size:clamp(27px,7vw,34px)!important;margin:8px 0 5px!important;}
+#wheel-view>.muted{max-width:310px;margin:0 auto;color:#eadcf5!important;line-height:1.45;}
+.wheel-stage{width:min(88vw,390px)!important;margin:22px auto 16px!important;padding:12px 0!important;position:relative;}
+.wheel-disc{
+ border:7px solid transparent!important;outline:1px solid rgba(244,202,255,.72)!important;outline-offset:3px;
+ background:
+  linear-gradient(145deg,#382448,#21162f 60%,#302044) padding-box,
+  conic-gradient(from 0deg,#ff69ce,#a05cff,#69baff,#b86cff,#ff69ce) border-box!important;
+ box-shadow:0 0 0 6px rgba(166,95,217,.16),0 0 14px rgba(242,112,215,.6),0 0 34px rgba(139,82,220,.5),inset 0 0 28px rgba(8,3,18,.72)!important;
+}
+.wheel-disc:after{background:repeating-conic-gradient(from 0deg,rgba(255,225,255,.32) 0deg .55deg,transparent .55deg 30deg)!important;}
+.wheel-center{background:linear-gradient(145deg,#e1b8ff,#9560ce)!important;border:3px solid #f7ddff!important;box-shadow:0 0 0 5px rgba(209,157,255,.2),0 0 24px #d65cff!important;color:#fff!important;}
+.wheel-pointer{border-top-color:#e9caff!important;filter:drop-shadow(0 0 7px #e2a8ff) drop-shadow(0 0 14px #b85cff)!important;}
+.wheel-spark{filter:drop-shadow(0 0 8px #d88bff)!important;}
+#spin-button{width:min(82%,330px)!important;margin:8px auto 14px!important;font-size:16px!important;min-height:54px!important;}
+#wheel-result{color:#e6c8f7!important;min-height:20px;}
+/* Four-button floating wave indicator, matching the original mini-app. */
+.bottom-nav{
+ position:fixed!important;isolation:isolate!important;left:10px!important;right:10px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+ width:auto!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;
+ padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;
+ border:1px solid rgba(169,112,255,.48)!important;border-radius:22px!important;
+ background:rgba(7,4,16,.96)!important;box-shadow:0 -5px 25px rgba(108,69,255,.2),0 10px 28px rgba(0,0,0,.28)!important;
+ backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+}
+.bottom-nav .nav-wave-indicator{
+ position:absolute!important;z-index:0!important;left:10px!important;top:7px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+ width:calc((100% - 20px)/4)!important;border-radius:16px!important;overflow:hidden!important;pointer-events:none!important;
+ background:linear-gradient(145deg,rgba(18,12,35,.98),rgba(54,25,76,.96))!important;
+ border:1px solid rgba(174,112,255,.72)!important;
+ box-shadow:inset 0 0 15px rgba(122,70,255,.24),0 0 14px rgba(185,75,255,.3),0 0 24px rgba(91,145,255,.14)!important;
+ transform:translateX(0);transition:transform .58s cubic-bezier(.22,.85,.25,1)!important;
+}
+.bottom-nav .nav-wave-indicator span{
+ position:absolute;inset:-60% -35%;background:linear-gradient(105deg,transparent 35%,rgba(180,111,255,.04) 43%,rgba(220,143,255,.32) 50%,rgba(100,155,255,.2) 56%,transparent 65%);
+ transform:translateX(-65%) skewX(-18deg);animation:ahlNavWave 3.2s ease-in-out infinite;
+}
+@keyframes ahlNavWave{0%,100%{transform:translateX(-65%) skewX(-18deg);opacity:.45}50%{transform:translateX(65%) skewX(-18deg);opacity:1}}
+.bottom-nav button{
+ position:relative!important;z-index:1!important;min-width:0!important;min-height:54px!important;padding:5px 1px!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+ border:0!important;border-radius:13px!important;background:transparent!important;box-shadow:none!important;
+ color:#c5b4db!important;font-size:clamp(9px,2.7vw,11px)!important;white-space:nowrap!important;
+ transition:color .35s ease,transform .35s ease!important;
+}
+.bottom-nav button .nav-icon{width:26px!important;height:26px!important;color:#bd91ed!important;filter:drop-shadow(0 0 4px rgba(188,104,255,.35));transition:color .35s,filter .35s,transform .35s;}
+.bottom-nav button.active{color:#fff0ff!important;transform:translateY(-1px)!important;text-shadow:0 0 9px rgba(205,125,255,.55)!important;}
+.bottom-nav button.active .nav-icon{color:#f0c5ff!important;filter:drop-shadow(0 0 7px #d65cff) drop-shadow(0 0 13px #4c9dff)!important;transform:scale(1.06);}
+@media(max-width:390px){#wheel-view{padding-left:8px!important;padding-right:8px!important}.wheel-stage{width:min(84vw,340px)!important;margin:16px auto 12px!important;}}
