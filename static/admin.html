@@ -7,13 +7,49 @@
   <title>ANDREEVA HAIR LAB — Админ-панель</title>
   <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/admin.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body class="admin-page">
   <main class="admin-shell">
     <p class="eyebrow">ANDREEVA HAIR LAB</p>
     <h1>Панель администратора</h1>
-    <p class="muted">Рабочая область будет подключена на следующих этапах.</p>
-    <section class="admin-status"><span class="status-dot"></span> Интерфейс загружен</section>
+    <section class="admin-status">
+      <h2>Ручное управление коинами</h2>
+      <label for="client-id">Telegram ID клиента</label>
+      <input id="client-id" type="number" min="1" placeholder="Например, 123456789">
+      <label for="coin-amount">Количество коинов</label>
+      <input id="coin-amount" type="number" min="-1000000" max="1000000" placeholder="500 или -200">
+      <label for="coin-description">Причина операции</label>
+      <input id="coin-description" type="text" maxlength="500" placeholder="Бонус за участие в колесе">
+      <button id="coin-submit" type="button">Провести операцию</button>
+      <p id="coin-result" role="status"></p>
+      <small>Положительное число — начислить. Отрицательное — списать. Списание проверяет доступный баланс.</small>
+    </section>
   </main>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    document.getElementById("coin-submit").addEventListener("click", async () => {
+      const result = document.getElementById("coin-result");
+      const id = Number(document.getElementById("client-id").value);
+      const amount = Number(document.getElementById("coin-amount").value);
+      const description = document.getElementById("coin-description").value.trim();
+      if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(amount) || amount === 0 || !description) {
+        result.textContent = "Проверьте Telegram ID, сумму и причину.";
+        return;
+      }
+      result.textContent = "Выполняем операцию…";
+      try {
+        const response = await fetch("/api/admin/clients/" + id + "/coins", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": tg?.initData || "" },
+          body: JSON.stringify({ amount, description })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Операция не выполнена");
+        result.textContent = (amount > 0 ? "Начислено " : "Списано ") + Math.abs(amount) + " коинов.";
+      } catch (error) { result.textContent = error.message; }
+    });
+  </script>
 </body>
 </html>
