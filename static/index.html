@@ -11,7 +11,7 @@
 </head>
 <body class="client-page">
   <main class="app-shell">
-    <section id="home-view">
+    <section id="home-view" hidden>
       <p class="eyebrow">ANDREEVA HAIR LAB</p>
       <h1>Пространство ухода</h1>
       <p class="muted">Выберите нужный раздел</p>
@@ -47,11 +47,10 @@
         <p id="booking-result" class="status" role="status"></p>
       </div>
     </section>
-    <section id="wheel-view" hidden>
-      <button class="action-card section-back" data-back>← Назад</button>
+    <section id="wheel-view">
       <p class="eyebrow">ANDREEVA HAIR LAB</p>
       <h2>Колесо удачи</h2>
-      <p class="muted">Испытай удачу и получи свой подарок</p>
+      <p class="muted">Крути колесо и получай приятные бонусы на процедуры и уход</p>
       <div class="wheel-stage">
         <span class="wheel-spark wheel-spark-one" aria-hidden="true"></span>
         <span class="wheel-spark wheel-spark-two" aria-hidden="true"></span>
@@ -68,6 +67,12 @@
       <div id="cabinet-content"></div>
     </section>
   </main>
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <button type="button" data-section="home" class="active"><span class="nav-icon nav-home" aria-hidden="true"></span><span>Главная</span></button>
+    <button type="button" data-section="prizes"><span class="nav-icon nav-gift" aria-hidden="true"></span><span>Призы</span></button>
+    <button type="button" data-section="booking"><span class="nav-icon nav-booking" aria-hidden="true"></span><span>Запись</span></button>
+    <button type="button" data-section="cabinet"><span class="nav-icon nav-user" aria-hidden="true"></span><span>Кабинет</span></button>
+  </nav>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
