@@ -1,0 +1,200 @@
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from app.auth import require_telegram_user
+from app.config import settings
+from app.database import get_connection
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+async def require_admin(auth: dict = Depends(require_telegram_user)) -> dict:
+    if auth["telegram_id"] not in settings.admin_ids:
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return auth
+
+
+class SlotCreate(BaseModel):
+    starts_at: datetime
+    ends_at: datetime
+
+
+class AppointmentStatusUpdate(BaseModel):
+    status: Literal["confirmed", "completed", "cancelled", "no_show"]
+    admin_note: str = Field(default="", max_length=2000)
+
+
+@router.post("/calendar/slots", status_code=201)
+async def create_slot(payload: SlotCreate, admin: dict = Depends(require_admin)):
+    if payload.starts_at.tzinfo is None or payload.ends_at.tzinfo is None:
+        raise HTTPException(status_code=422, detail="Date/time must include timezone")
+    if payload.ends_at <= payload.starts_at:
+        raise HTTPException(status_code=422, detail="Slot end must be after start")
+    if payload.starts_at <= datetime.now(payload.starts_at.tzinfo):
+        raise HTTPException(status_code=422, detail="Cannot create a slot in the past")
+
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                INSERT INTO booking_slots (starts_at, ends_at)
+                VALUES (%s, %s)
+                ON CONFLICT (starts_at, ends_at) DO NOTHING
+                RETURNING id, starts_at, ends_at, is_available
+                """,
+                (payload.starts_at, payload.ends_at),
+            )
+            row = await cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=409, detail="This slot already exists")
+            await cur.execute(
+                """
+                INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                VALUES (%s, 'create', 'booking_slot', %s, jsonb_build_object('starts_at', %s, 'ends_at', %s))
+                """,
+                (admin["telegram_id"], row["id"], payload.starts_at.isoformat(), payload.ends_at.isoformat()),
+            )
+    return {"slot": {
+        "id": row["id"], "starts_at": row["starts_at"].isoformat(),
+        "ends_at": row["ends_at"].isoformat(), "is_available": row["is_available"]
+    }}
+
+
+@router.get("/calendar/slots")
+async def list_slots(
+    date_from: datetime = Query(),
+    date_to: datetime = Query(),
+    admin: dict = Depends(require_admin),
+):
+    if date_from.tzinfo is None or date_to.tzinfo is None or date_to <= date_from:
+        raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT s.id, s.starts_at, s.ends_at, s.is_available,
+                       a.id AS appointment_id, a.status AS appointment_status,
+                       c.telegram_id, c.telegram_username, c.first_name, c.last_name
+                FROM booking_slots s
+                LEFT JOIN appointments a ON a.slot_id = s.id
+                    AND a.status IN ('pending','confirmed','completed','cancelled','no_show')
+                LEFT JOIN clients c ON c.id = a.client_id
+                WHERE s.starts_at >= %s AND s.starts_at < %s
+                ORDER BY s.starts_at
+                """,
+                (date_from, date_to),
+            )
+            rows = await cur.fetchall()
+    return {"slots": [{
+        "id": r["id"], "starts_at": r["starts_at"].isoformat(),
+        "ends_at": r["ends_at"].isoformat(), "is_available": r["is_available"],
+        "appointment": None if r["appointment_id"] is None else {
+            "id": r["appointment_id"], "status": r["appointment_status"],
+            "telegram_id": r["telegram_id"], "username": r["telegram_username"],
+            "first_name": r["first_name"], "last_name": r["last_name"]
+        }
+    } for r in rows]}
+
+
+@router.delete("/calendar/slots/{slot_id}")
+async def delete_slot(slot_id: int, admin: dict = Depends(require_admin)):
+    async with await get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute("SELECT id FROM booking_slots WHERE id = %s FOR UPDATE", (slot_id,))
+                if not await cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Slot not found")
+                await cur.execute(
+                    "SELECT id FROM appointments WHERE slot_id = %s AND status IN ('pending','confirmed')",
+                    (slot_id,),
+                )
+                if await cur.fetchone():
+                    raise HTTPException(status_code=409, detail="Cannot delete a booked slot")
+                await cur.execute("DELETE FROM booking_slots WHERE id = %s", (slot_id,))
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id)
+                    VALUES (%s, 'delete', 'booking_slot', %s)
+                    """,
+                    (admin["telegram_id"], slot_id),
+                )
+    return {"ok": True}
+
+
+@router.get("/appointments")
+async def list_appointments(
+    date_from: datetime = Query(),
+    date_to: datetime = Query(),
+    status: str | None = Query(default=None),
+    admin: dict = Depends(require_admin),
+):
+    allowed = {"pending", "confirmed", "completed", "cancelled", "no_show"}
+    if date_from.tzinfo is None or date_to.tzinfo is None or date_to <= date_from:
+        raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
+    if status is not None and status not in allowed:
+        raise HTTPException(status_code=422, detail="Invalid appointment status")
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT a.id, a.starts_at, a.ends_at, a.status, a.client_note, a.admin_note,
+                       c.telegram_id, c.telegram_username, c.first_name, c.last_name,
+                       COALESCE(SUM(p.actual_amount_rub), 0) AS actual_paid_rub
+                FROM appointments a
+                JOIN clients c ON c.id = a.client_id
+                LEFT JOIN payments p ON p.appointment_id = a.id
+                WHERE a.starts_at >= %s AND a.starts_at < %s
+                  AND (%s IS NULL OR a.status = %s)
+                GROUP BY a.id, c.id
+                ORDER BY a.starts_at
+                """,
+                (date_from, date_to, status, status),
+            )
+            rows = await cur.fetchall()
+    return {"appointments": [{
+        "id": r["id"], "starts_at": r["starts_at"].isoformat(),
+        "ends_at": r["ends_at"].isoformat(), "status": r["status"],
+        "client_note": r["client_note"], "admin_note": r["admin_note"],
+        "client": {"telegram_id": r["telegram_id"], "username": r["telegram_username"],
+                   "first_name": r["first_name"], "last_name": r["last_name"]},
+        "actual_paid_rub": r["actual_paid_rub"]
+    } for r in rows]}
+
+
+@router.patch("/appointments/{appointment_id}/status")
+async def update_appointment_status(
+    appointment_id: int,
+    payload: AppointmentStatusUpdate,
+    admin: dict = Depends(require_admin),
+):
+    async with await get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    "SELECT id, status FROM appointments WHERE id = %s FOR UPDATE",
+                    (appointment_id,),
+                )
+                appointment = await cur.fetchone()
+                if not appointment:
+                    raise HTTPException(status_code=404, detail="Appointment not found")
+                if appointment["status"] in {"cancelled", "no_show"} and payload.status in {"confirmed", "completed"}:
+                    raise HTTPException(status_code=409, detail="Cannot reactivate a cancelled or missed appointment")
+                await cur.execute(
+                    """
+                    UPDATE appointments SET status = %s, admin_note = %s, updated_at = now()
+                    WHERE id = %s RETURNING id, status
+                    """,
+                    (payload.status, payload.admin_note, appointment_id),
+                )
+                updated = await cur.fetchone()
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                    VALUES (%s, 'update_status', 'appointment', %s, jsonb_build_object('status', %s))
+                    """,
+                    (admin["telegram_id"], appointment_id, payload.status),
+                )
+    return {"appointment": {"id": updated["id"], "status": updated["status"]}}
