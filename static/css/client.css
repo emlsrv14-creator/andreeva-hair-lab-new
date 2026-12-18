@@ -427,9 +427,13 @@
 
 /* Premium minimal navy / ice-blue finish: remove all literal ice artwork and visual noise. */
 #home-view.home-screen{
-  background:
-    radial-gradient(ellipse at 50% 12%,rgba(38,91,130,.26) 0%,rgba(14,42,68,.12) 34%,transparent 66%),
-    linear-gradient(160deg,#07182b 0%,#091f36 48%,#061426 100%);
+  background-color:#061426;
+  background-image:
+    linear-gradient(180deg,rgba(3,14,30,.12) 0%,rgba(3,14,30,.16) 52%,rgba(3,14,30,.30) 100%),
+    url('/static/img/winter-home-background.webp');
+  background-position:center center;
+  background-size:cover;
+  background-repeat:no-repeat;
 }
 #home-view.home-screen:before,
 #home-view.home-screen:after{display:none!important;content:none!important;}
