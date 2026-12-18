@@ -82,8 +82,13 @@ async def list_slots(
                        (SELECT string_agg(aps.service_name_snapshot, ', ' ORDER BY aps.service_name_snapshot)
                         FROM appointment_services aps WHERE aps.appointment_id=a.id) AS service_names
                 FROM booking_slots s
-                LEFT JOIN appointments a ON a.slot_id = s.id
-                    AND a.status IN ('pending','confirmed','completed','cancelled','no_show')
+                LEFT JOIN LATERAL (
+                    SELECT a0.id, a0.client_id, a0.status
+                    FROM appointments a0
+                    WHERE a0.slot_id = s.id
+                    ORDER BY a0.created_at DESC
+                    LIMIT 1
+                ) a ON TRUE
                 LEFT JOIN clients c ON c.id = a.client_id
                 WHERE s.starts_at >= %s AND s.starts_at < %s
                 ORDER BY s.starts_at
