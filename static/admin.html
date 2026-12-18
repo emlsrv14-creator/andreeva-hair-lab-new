@@ -33,6 +33,30 @@
     <div class="section-heading"><h2>История розыгрышей</h2><button id="refresh-spins" type="button">Обновить</button></div>
     <div id="spin-list">Загрузка истории…</div>
   </section>
+
+  <section class="admin-status calendar-panel">
+    <div class="section-heading">
+      <h2>Календарь записей</h2>
+      <div class="calendar-nav">
+        <button id="calendar-prev" type="button" class="secondary">←</button>
+        <input id="calendar-month" type="month">
+        <button id="calendar-next" type="button" class="secondary">→</button>
+      </div>
+    </div>
+    <div class="calendar-create">
+      <h3>Создать свободное окно</h3>
+      <label for="slot-date">Дата</label><input id="slot-date" type="date">
+      <div class="calendar-fields">
+        <div><label for="slot-start">Начало</label><input id="slot-start" type="time" value="10:00"></div>
+        <div><label for="slot-end">Конец</label><input id="slot-end" type="time" value="12:00"></div>
+      </div>
+      <button id="slot-create" type="button">Добавить окно</button>
+      <p id="slot-result" role="status"></p>
+    </div>
+    <div class="calendar-legend"><span>Свободно</span><span>Запись</span><span>Завершено</span></div>
+    <div id="calendar-list">Загружаем календарь…</div>
+    <p id="calendar-result" role="status"></p>
+  </section>
 </main>
 
 <dialog id="prize-dialog">
@@ -153,7 +177,86 @@
     } catch(e) { result.textContent=e.message; }
   });
   $("refresh-spins").addEventListener("click", loadSpins);
+
+  const monthInput = $("calendar-month");
+  const slotDate = $("slot-date");
+  const today = new Date();
+  const pad = n => String(n).padStart(2,"0");
+  const monthValue = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
+  monthInput.value = monthValue(today);
+  slotDate.value = today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
+
+  function monthRange(value) {
+    const [y,m] = value.split("-").map(Number);
+    const from = new Date(y,m-1,1);
+    const to = new Date(y,m,1);
+    return {from:from.toISOString(),to:to.toISOString()};
+  }
+  function fmt(value) { return new Date(value).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+
+  async function loadCalendar() {
+    $("calendar-list").textContent = "Загружаем календарь…";
+    try {
+      const range = monthRange(monthInput.value);
+      const data = await api("/api/admin/calendar/slots?date_from="+encodeURIComponent(range.from)+"&date_to="+encodeURIComponent(range.to));
+      const slots = data.slots || [];
+      $("calendar-list").innerHTML = slots.length ? slots.map(s => {
+        const a = s.appointment;
+        const client = a ? [a.first_name,a.last_name].filter(Boolean).join(" ") || (a.username ? "@"+a.username : "Клиент") : "";
+        const status = a ? a.status : (s.is_available ? "Свободно" : "Закрыто");
+        const actions = a ? (
+          '<div class="calendar-actions">'+
+          (a.status==="pending" ? '<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>' : '')+
+          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
+          (a.status==="completed" ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : '')+
+          '</div>'
+        ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
+        return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a ? a.status : (s.is_available?"free":"closed"))+'">'+status+'</span>'+(a ? '<b>'+esc(client)+'</b><small>Telegram ID: '+a.telegram_id+'</small>' : '')+'</div>'+actions+'</article>';
+      }).join("") : '<p class="muted">В этом месяце пока нет окон и записей.</p>';
+    } catch(e) { $("calendar-list").textContent = "Не удалось загрузить календарь: "+e.message; }
+  }
+
+  $("slot-create").addEventListener("click", async () => {
+    const day = $("slot-date").value, start = $("slot-start").value, end = $("slot-end").value;
+    if (!day || !start || !end || end <= start) { $("slot-result").textContent="Проверь дату и время окна."; return; }
+    const startDate = new Date(day+"T"+start);
+    const endDate = new Date(day+"T"+end);
+    $("slot-result").textContent="Создаём окно…";
+    try {
+      await api("/api/admin/calendar/slots",{method:"POST",body:JSON.stringify({starts_at:startDate.toISOString(),ends_at:endDate.toISOString()})});
+      $("slot-result").textContent="Свободное окно добавлено.";
+      monthInput.value=day.slice(0,7);
+      await loadCalendar();
+    } catch(e) { $("slot-result").textContent=e.message; }
+  });
+
+  $("calendar-list").addEventListener("click", async event => {
+    const statusButton = event.target.closest("[data-status]");
+    const deleteButton = event.target.closest("[data-delete-slot]");
+    const paymentButton = event.target.closest("[data-payment]");
+    try {
+      if(statusButton) {
+        await api("/api/admin/appointments/"+statusButton.dataset.status+"/status",{method:"PATCH",body:JSON.stringify({status:statusButton.dataset.value})});
+        await loadCalendar();
+      } else if(deleteButton) {
+        if(!confirm("Удалить свободное окно?")) return;
+        await api("/api/admin/calendar/slots/"+deleteButton.dataset.deleteSlot,{method:"DELETE"});
+        await loadCalendar();
+      } else if(paymentButton) {
+        const id=paymentButton.dataset.payment, amount=Number($("pay-"+id).value);
+        if(!Number.isSafeInteger(amount)||amount<0) { $("calendar-result").textContent="Введи фактическую сумму оплаты."; return; }
+        const result=await api("/api/admin/payments",{method:"POST",body:JSON.stringify({appointment_id:Number(id),actual_amount_rub:amount})});
+        $("calendar-result").textContent="Оплата сохранена. Начислено "+result.coins_earned+" коинов.";
+        await loadCalendar();
+      }
+    } catch(e) { $("calendar-result").textContent=e.message; }
+  });
+  $("calendar-prev").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()-1);monthInput.value=monthValue(d);loadCalendar();});
+  $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);loadCalendar();});
+  monthInput.addEventListener("change",loadCalendar);
+
   loadPrizes(); loadSpins();
+  loadCalendar();
 })();
 </script>
 </body>
