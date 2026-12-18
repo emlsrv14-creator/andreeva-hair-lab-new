@@ -197,7 +197,7 @@
       $("crm-results").innerHTML = clients.length ? clients.map(c =>
         '<button type="button" class="crm-client" data-crm-client="'+c.telegram_id+'">' +
         '<b>'+esc([c.first_name,c.last_name].filter(Boolean).join(" ") || "Клиент")+'</b>' +
-        '<span>'+(c.username ? '@'+esc(c.username)+' · ' : '')+'Telegram ID: '+c.telegram_id+'</span>' +
+        '<span>'+(c.username ? '@'+esc(c.username)+' · ' : '')+(c.phone ? esc(c.phone)+' · ' : '')+'Telegram ID: '+c.telegram_id+'</span>' +
         '<small>Посещений: '+c.visits_count+' · Потрачено: '+Number(c.total_spent_rub).toLocaleString("ru-RU")+' ₽ · Баланс: '+c.coin_balance+' коинов</small>' +
         '</button>'
       ).join("") : '<p class="muted">Клиенты не найдены.</p>';
@@ -221,7 +221,7 @@
         '</article>'
       ).join("") : '<p class="muted">История записей пуста.</p>';
       $("crm-detail").innerHTML =
-        '<section class="crm-detail-card"><h3>'+esc(name)+'</h3><p>'+(c.username?'@'+esc(c.username)+' · ':'')+'Telegram ID: '+c.telegram_id+'</p>'+
+        '<section class="crm-detail-card"><h3>'+esc(name)+'</h3><p>'+(c.username?'@'+esc(c.username)+' · ':'')+(c.phone?esc(c.phone)+' · ':'')+'Telegram ID: '+c.telegram_id+'</p>'+
         '<div class="crm-stats">'+
         '<div><b>'+s.visits_count+'</b><small>Посещений</small></div>'+
         '<div><b>'+Number(s.total_spent_rub).toLocaleString("ru-RU")+' ₽</b><small>Потрачено</small></div>'+
