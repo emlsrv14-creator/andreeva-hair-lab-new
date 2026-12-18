@@ -299,3 +299,159 @@ async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_tel
         "coins_expire_at": expiry.isoformat() if expiry else None,
         "replayed": False,
     }
+
+
+@router.get("/api/admin/clients/search")
+async def search_clients(q: str = "", limit: int = 30, admin: dict = Depends(require_admin)):
+    query = q.strip()
+    if len(query) > 100:
+        raise HTTPException(status_code=422, detail="Search query is too long")
+    limit = max(1, min(limit, 50))
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT c.telegram_id, c.telegram_username, c.first_name, c.last_name,
+                       c.created_at,
+                       COALESCE(v.visits_count, 0) AS visits_count,
+                       COALESCE(p.total_spent_rub, 0) AS total_spent_rub,
+                       v.last_visit_at,
+                       COALESCE(coins.earned, 0) AS coins_earned,
+                       COALESCE(coins.spent, 0) AS coins_spent,
+                       COALESCE(coins.balance, 0) AS coin_balance
+                FROM clients c
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*)::int AS visits_count, MAX(a.starts_at) AS last_visit_at
+                    FROM appointments a
+                    WHERE a.client_id=c.id AND a.status='completed'
+                ) v ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COALESCE(SUM(p.actual_amount_rub), 0)::int AS total_spent_rub
+                    FROM appointments a JOIN payments p ON p.appointment_id=a.id
+                    WHERE a.client_id=c.id AND a.status='completed'
+                ) p ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT
+                      COALESCE(SUM(CASE WHEN ct.transaction_type='earn' THEN ct.amount ELSE 0 END),0)::int AS earned,
+                      COALESCE(SUM(CASE WHEN ct.transaction_type='redeem' THEN ABS(ct.amount) ELSE 0 END),0)::int AS spent,
+                      COALESCE(SUM(CASE WHEN ct.transaction_type='earn' AND ct.expires_at>now()
+                        THEN ct.amount-COALESCE((SELECT SUM(clc.amount) FROM coin_lot_consumptions clc
+                          WHERE clc.earn_transaction_id=ct.id),0) ELSE 0 END),0)::int AS balance
+                    FROM coin_transactions ct WHERE ct.client_id=c.id
+                ) coins ON TRUE
+                WHERE (%s = '' OR c.telegram_id::text ILIKE %s
+                    OR COALESCE(c.telegram_username,'') ILIKE %s
+                    OR COALESCE(c.first_name,'') ILIKE %s
+                    OR COALESCE(c.last_name,'') ILIKE %s
+                    OR (COALESCE(c.first_name,'') || ' ' || COALESCE(c.last_name,'')) ILIKE %s)
+                ORDER BY v.last_visit_at DESC NULLS LAST, c.created_at DESC
+                LIMIT %s
+                """,
+                (query, f"%{query}%", f"%{query}%", f"%{query}%", f"%{query}%",
+                 f"%{query}%", limit),
+            )
+            rows = await cur.fetchall()
+    return {"clients": [{
+        "telegram_id": row["telegram_id"],
+        "username": row["telegram_username"],
+        "first_name": row["first_name"],
+        "last_name": row["last_name"],
+        "created_at": row["created_at"].isoformat(),
+        "visits_count": row["visits_count"],
+        "total_spent_rub": row["total_spent_rub"],
+        "last_visit_at": row["last_visit_at"].isoformat() if row["last_visit_at"] else None,
+        "coins_earned": row["coins_earned"],
+        "coins_spent": row["coins_spent"],
+        "coin_balance": row["coin_balance"],
+    } for row in rows]}
+
+
+@router.get("/api/admin/clients/{telegram_id}/summary")
+async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_admin)):
+    async with await get_connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute("SELECT * FROM clients WHERE telegram_id=%s", (telegram_id,))
+            client = await cur.fetchone()
+            if not client:
+                raise HTTPException(status_code=404, detail="Client not found")
+            await cur.execute(
+                """
+                SELECT COUNT(*) FILTER (WHERE a.status='completed')::int AS visits_count,
+                       COALESCE(SUM(p.actual_amount_rub) FILTER (WHERE a.status='completed'),0)::int AS total_spent_rub,
+                       MAX(a.starts_at) FILTER (WHERE a.status='completed') AS last_visit_at
+                FROM appointments a LEFT JOIN payments p ON p.appointment_id=a.id
+                WHERE a.client_id=%s
+                """,
+                (client["id"],),
+            )
+            stats = await cur.fetchone()
+            await cur.execute(
+                """
+                SELECT aps.service_name_snapshot AS name, COUNT(*)::int AS times,
+                       COALESCE(SUM(aps.price_snapshot_rub),0)::int AS listed_value_rub
+                FROM appointment_services aps
+                JOIN appointments a ON a.id=aps.appointment_id
+                WHERE a.client_id=%s AND a.status='completed'
+                GROUP BY aps.service_name_snapshot ORDER BY times DESC, name
+                """,
+                (client["id"],),
+            )
+            services = await cur.fetchall()
+            await cur.execute(
+                """
+                SELECT COALESCE(SUM(CASE WHEN transaction_type='earn' THEN amount ELSE 0 END),0)::int AS earned,
+                       COALESCE(SUM(CASE WHEN transaction_type='redeem' THEN ABS(amount) ELSE 0 END),0)::int AS spent,
+                       COALESCE(SUM(CASE WHEN transaction_type='earn' AND expires_at>now()
+                         THEN amount-COALESCE((SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                           WHERE c.earn_transaction_id=coin_transactions.id),0) ELSE 0 END),0)::int AS balance
+                FROM coin_transactions WHERE client_id=%s
+                """,
+                (client["id"],),
+            )
+            coins = await cur.fetchone()
+            await cur.execute(
+                """
+                SELECT a.id, a.starts_at, a.ends_at, a.status, a.client_note, a.admin_note,
+                       p.actual_amount_rub,
+                       COALESCE(json_agg(json_build_object(
+                         'name', aps.service_name_snapshot,
+                         'price_rub', aps.price_snapshot_rub,
+                         'duration_minutes', aps.duration_snapshot_minutes
+                       )) FILTER (WHERE aps.appointment_id IS NOT NULL), '[]'::json) AS services
+                FROM appointments a
+                LEFT JOIN payments p ON p.appointment_id=a.id
+                LEFT JOIN appointment_services aps ON aps.appointment_id=a.id
+                WHERE a.client_id=%s
+                GROUP BY a.id, p.actual_amount_rub
+                ORDER BY a.starts_at DESC LIMIT 100
+                """,
+                (client["id"],),
+            )
+            appointments = await cur.fetchall()
+            await cur.execute(
+                "SELECT COUNT(*)::int AS spins_count FROM wheel_spins WHERE client_id=%s",
+                (client["id"],),
+            )
+            spins = await cur.fetchone()
+    return {
+        "client": {
+            "telegram_id": client["telegram_id"], "username": client["telegram_username"],
+            "first_name": client["first_name"], "last_name": client["last_name"],
+            "phone": client["phone"], "created_at": client["created_at"].isoformat(),
+        },
+        "stats": {
+            "visits_count": stats["visits_count"],
+            "total_spent_rub": stats["total_spent_rub"],
+            "last_visit_at": stats["last_visit_at"].isoformat() if stats["last_visit_at"] else None,
+            "coins_earned": coins["earned"], "coins_spent": coins["spent"],
+            "coin_balance": coins["balance"], "wheel_spins_count": spins["spins_count"],
+        },
+        "services": [{"name": row["name"], "times": row["times"],
+                      "listed_value_rub": row["listed_value_rub"]} for row in services],
+        "appointments": [{
+            "id": row["id"], "starts_at": row["starts_at"].isoformat(),
+            "ends_at": row["ends_at"].isoformat(), "status": row["status"],
+            "client_note": row["client_note"], "admin_note": row["admin_note"],
+            "actual_amount_rub": row["actual_amount_rub"], "services": row["services"],
+        } for row in appointments],
+    }
