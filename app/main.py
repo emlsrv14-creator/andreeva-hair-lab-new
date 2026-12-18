@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.admin import router as admin_router
+from app.analytics import router as analytics_router
 from app.booking import router as booking_router
 from app.payments import router as payments_router
 from app.services import admin_router as admin_services_router
@@ -31,6 +32,7 @@ app = FastAPI(
 
 app.include_router(booking_router)
 app.include_router(admin_router)
+app.include_router(analytics_router)
 app.include_router(payments_router)
 app.include_router(services_router)
 app.include_router(admin_services_router)
