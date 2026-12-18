@@ -30,6 +30,25 @@
     <p class="analytics-note">Выручка — фактические оплаты, внесённые администратором. Списанные коины показываются отдельно; в скидку по записи попадают только списания, связанные с конкретной записью. Денежные купоны учитываются по любому номиналу, а не только по 500 ₽; номинал купона сразу начисляется клиенту коинами при выигрыше.</p>
   </section>
 
+  <section class="admin-status expenses-panel">
+    <div class="section-heading"><h2>Расходы и прибыль</h2><button id="expenses-refresh" type="button" class="secondary">Обновить</button></div>
+    <p class="muted">Чистая прибыль считается как фактические оплаты минус внесённые расходы.</p>
+    <div class="calendar-fields">
+      <div><label for="expense-date">Дата расхода</label><input id="expense-date" type="date" required></div>
+      <div><label for="expense-amount">Сумма, ₽</label><input id="expense-amount" type="number" min="1" max="100000000" step="1" placeholder="Например, 25000" required></div>
+    </div>
+    <label for="expense-category">Категория</label>
+    <select id="expense-category">
+      <option>Аренда</option><option>Коммунальные платежи</option><option>Материалы и косметика</option>
+      <option>Реклама</option><option>Оборудование</option><option>Налоги</option><option>Комиссии</option><option>Прочее</option>
+    </select>
+    <label for="expense-description">Комментарий</label><input id="expense-description" type="text" maxlength="500" placeholder="Например, аренда за декабрь">
+    <button id="expense-submit" type="button">Добавить расход</button>
+    <p id="expense-result" role="status"></p>
+    <h3>Расходы за выбранный период</h3>
+    <div id="expense-list"><p class="muted">Загрузка расходов…</p></div>
+  </section>
+
 
   <section class="admin-status">
     <h2>Ручное управление коинами</h2>
@@ -274,6 +293,57 @@
 
   let analyticsPeriod = "month";
   const analyticsLabels = {day:"Сегодня",week:"Эта неделя",month:"Этот месяц"};
+  function localDateInputValue() {
+    const now = new Date();
+    return [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+  }
+  $("expense-date").value = localDateInputValue();
+
+  async function loadExpenses() {
+    const list = $("expense-list");
+    list.innerHTML = '<p class="muted">Загружаем расходы…</p>';
+    try {
+      const data = await api("/api/admin/analytics/expenses?period="+analyticsPeriod);
+      const rows = data.expenses || [];
+      list.innerHTML = rows.length ? rows.map(x =>
+        '<article class="analytics-row expense-row"><span><b>'+esc(x.category)+'</b><small>'+esc(x.expense_date)+(x.description?' · '+esc(x.description):'')+'</small></span><b>'+Number(x.amount_rub).toLocaleString("ru-RU")+' ₽</b><button type="button" class="secondary" data-expense-delete="'+x.id+'">Удалить</button></article>'
+      ).join("") : '<p class="muted">Расходов за этот период пока нет.</p>';
+    } catch(e) { list.textContent = e.message; }
+  }
+
+  $("expense-submit").addEventListener("click", async () => {
+    const amount = Number($("expense-amount").value);
+    const expenseDate = $("expense-date").value;
+    const category = $("expense-category").value;
+    const description = $("expense-description").value.trim();
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !expenseDate) {
+      $("expense-result").textContent = "Укажи корректную сумму и дату.";
+      return;
+    }
+    $("expense-result").textContent = "Сохраняем…";
+    try {
+      await api("/api/admin/analytics/expenses", {method:"POST",body:JSON.stringify({
+        amount_rub:amount, expense_date:expenseDate, category, description
+      })});
+      $("expense-amount").value = "";
+      $("expense-description").value = "";
+      $("expense-result").textContent = "Расход добавлен.";
+      await Promise.all([loadExpenses(),loadAnalytics()]);
+    } catch(e) { $("expense-result").textContent = e.message; }
+  });
+
+  $("expense-list").addEventListener("click", async event => {
+    const button = event.target.closest("[data-expense-delete]");
+    if (!button) return;
+    if (!confirm("Удалить эту запись о расходе?")) return;
+    button.disabled = true;
+    try {
+      await api("/api/admin/analytics/expenses/"+button.dataset.expenseDelete,{method:"DELETE"});
+      await Promise.all([loadExpenses(),loadAnalytics()]);
+    } catch(e) { $("expense-result").textContent = e.message; button.disabled = false; }
+  });
+  $("expenses-refresh").addEventListener("click", () => { loadExpenses(); loadAnalytics(); });
+
   async function loadAnalytics() {
     $("analytics-error").textContent = "";
     $("analytics-range").textContent = "Загружаем статистику…";
@@ -282,7 +352,9 @@
       const m = data.metrics;
       $("analytics-range").textContent = analyticsLabels[data.period]+" · "+new Date(data.from).toLocaleDateString("ru-RU")+" — "+new Date(new Date(data.to).getTime()-1).toLocaleDateString("ru-RU");
       const cards = [
-        ["Выручка",Number(m.revenue_rub).toLocaleString("ru-RU")+" ₽"],
+        ["Фактическая выручка",Number(m.revenue_rub).toLocaleString("ru-RU")+" ₽"],
+        ["Расходы",Number(m.expenses_rub||0).toLocaleString("ru-RU")+" ₽"],
+        ["Чистая прибыль",Number(m.net_profit_rub||0).toLocaleString("ru-RU")+" ₽"],
         ["Завершённые визиты",m.completed_visits],
         ["Средний чек",Number(m.average_check_rub).toLocaleString("ru-RU")+" ₽"],
         ["Новые клиенты",m.new_clients],
@@ -327,8 +399,9 @@
     analyticsPeriod=button.dataset.analyticsPeriod;
     document.querySelectorAll("[data-analytics-period]").forEach(x=>x.classList.toggle("active",x===button));
     loadAnalytics();
+    loadExpenses();
   }));
-  $("analytics-refresh").addEventListener("click",loadAnalytics);
+  $("analytics-refresh").addEventListener("click",() => {loadAnalytics();loadExpenses();});
 
   const monthInput = $("calendar-month");
   const slotDate = $("slot-date");
@@ -420,7 +493,7 @@
   $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);loadCalendar();});
   monthInput.addEventListener("change",loadCalendar);
 
-  loadAnalytics();\n  loadPrizes(); loadSpins();
+  loadAnalytics();\n  loadExpenses();\n  loadPrizes(); loadSpins();
   loadCalendar();
 })();
 </script>
