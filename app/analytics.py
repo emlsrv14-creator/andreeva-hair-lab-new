@@ -397,16 +397,32 @@ async def get_business_analytics(
             )
             services = await cur.fetchall()
 
-            bucket = "hour" if period == "day" else "day"
             await cur.execute(
                 """
-                SELECT date_trunc(%s, p.entered_at) AS bucket,
-                       SUM(p.actual_amount_rub)::bigint AS revenue
-                FROM payments p
-                WHERE p.entered_at >= %s AND p.entered_at < %s
-                GROUP BY 1 ORDER BY 1
+                WITH revenue_by_day AS (
+                  SELECT date_trunc('day', p.entered_at) AS bucket,
+                         SUM(p.actual_amount_rub)::bigint AS revenue_rub
+                  FROM payments p
+                  WHERE p.entered_at >= %s AND p.entered_at < %s
+                  GROUP BY 1
+                ),
+                expenses_by_day AS (
+                  SELECT date_trunc('day', e.expense_date::timestamp) AS bucket,
+                         SUM(e.amount_rub)::bigint AS expenses_rub
+                  FROM business_expenses e
+                  WHERE e.expense_date >= %s AND e.expense_date < %s
+                  GROUP BY 1
+                )
+                SELECT COALESCE(r.bucket, e.bucket) AS bucket,
+                       COALESCE(r.revenue_rub, 0)::bigint AS revenue_rub,
+                       COALESCE(e.expenses_rub, 0)::bigint AS expenses_rub,
+                       (COALESCE(r.revenue_rub, 0) - COALESCE(e.expenses_rub, 0))::bigint
+                         AS net_profit_rub
+                FROM revenue_by_day r
+                FULL OUTER JOIN expenses_by_day e ON e.bucket = r.bucket
+                ORDER BY 1
                 """,
-                (bucket, start_at, end_at),
+                (start_at, end_at, start_at.date(), end_at.date()),
             )
             trend = await cur.fetchall()
 
@@ -443,8 +459,10 @@ async def get_business_analytics(
             "money_coupon_issued_nominal_rub": coupon_lifecycle["issued_nominal_rub"],
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
-        "revenue_trend": [{
+        "cashflow_trend": [{
             "label": row["bucket"].isoformat(),
-            "revenue_rub": row["revenue"],
+            "revenue_rub": row["revenue_rub"],
+            "expenses_rub": row["expenses_rub"],
+            "net_profit_rub": row["net_profit_rub"],
         } for row in trend],
     }
