@@ -48,7 +48,7 @@
     coinInfo.hidden = target !== "coin-info";
     if (information) information.hidden = target !== "information";
     const navButtons = [...document.querySelectorAll(".bottom-nav [data-section]")];
-    navButtons.forEach(button => button.classList.toggle("active", button.dataset.section === section || (section === "coin-info" && button.dataset.section === "cabinet")));
+    navButtons.forEach((button,index) => button.classList.toggle("active", button.dataset.section === section || (section === "coin-info" && button.dataset.section === "cabinet") || (section === "home" && index === 0)));
     const activeIndex = Math.max(0, navButtons.findIndex(button => button.classList.contains("active")));
     const indicator = document.getElementById("nav-wave-indicator");
     if (indicator) indicator.style.transform = "translateX(" + (activeIndex * 100) + "%)";
