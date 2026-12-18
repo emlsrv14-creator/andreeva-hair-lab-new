@@ -105,9 +105,10 @@ async def get_business_analytics(
 
             await cur.execute(
                 """
-                SELECT COUNT(*)::int AS coupons_issued
+                SELECT COUNT(*)::int AS coupons_issued,
+                       COALESCE(SUM(coins_awarded),0)::bigint AS coupon_coins_awarded
                 FROM wheel_spins
-                WHERE created_at >= %s AND created_at < %s AND coins_awarded=500
+                WHERE created_at >= %s AND created_at < %s AND coins_awarded>0
                 """,
                 (start_at, end_at),
             )
@@ -156,7 +157,8 @@ async def get_business_analytics(
             "returning_clients": returning["returning_clients"],
             "coins_earned": coins["earned"],
             "coins_spent": coins["spent"],
-            "coupons_500_issued": coupons["coupons_issued"],
+            "money_coupons_issued": coupons["coupons_issued"],
+            "money_coupon_coins_awarded": coupons["coupon_coins_awarded"],
         },
         "popular_services": [{
             "name": row["name"], "visits": row["visits"],
