@@ -38,10 +38,16 @@
   }
 
   function show(section) {
-    home.hidden = section !== "home";
-    booking.hidden = section !== "booking";
-    wheel.hidden = section !== "wheel";
-    cabinet.hidden = section !== "cabinet";
+    const target = section === "home" || section === "prizes" ? "wheel" : section;
+    home.hidden = true;
+    booking.hidden = target !== "booking";
+    wheel.hidden = target !== "wheel";
+    cabinet.hidden = target !== "cabinet";
+    document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
+      button.classList.toggle("active", button.dataset.section === section ||
+        ((section === "home" || section === "prizes") && button.dataset.section === "home"));
+    });
+    window.scrollTo({top: 0, behavior: "smooth"});
   }
 
   function esc(value) {
@@ -275,17 +281,20 @@
     }
   }
 
-  document.querySelectorAll("[data-section]").forEach(button => {
+  document.querySelectorAll(".bottom-nav [data-section]").forEach(button => {
     button.addEventListener("click", () => {
-      if (button.dataset.section === "cabinet") showCabinet();
-      else if (button.dataset.section === "wheel") {
-        show("wheel");
+      const section = button.dataset.section;
+      if (section === "cabinet") showCabinet();
+      else if (section === "booking") openBooking();
+      else {
+        show(section);
         wheelResult.textContent = "Каждый запуск — один розыгрыш";
-      } else openBooking();
+      }
       tg?.HapticFeedback?.impactOccurred("light");
     });
   });
   document.querySelectorAll("[data-back]").forEach(button => button.addEventListener("click", () => show("home")));
   document.getElementById("cabinet-back")?.addEventListener("click", () => show("home"));
   spinButton?.addEventListener("click", spin);
+  show("home");
 })();
