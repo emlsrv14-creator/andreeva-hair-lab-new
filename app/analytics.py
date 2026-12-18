@@ -52,6 +52,17 @@ def serialize_service_analytics(row: dict) -> dict:
     }
 
 
+def serialize_money_coupon_analytics(row: dict) -> dict:
+    count = int(row["money_coupons_issued"])
+    total_value = int(row["money_coupon_value_rub"])
+    average_value = float(row["average_money_coupon_rub"])
+    return {
+        "money_coupons_issued": count,
+        "money_coupon_value_rub": total_value,
+        "average_money_coupon_rub": average_value,
+    }
+
+
 @router.get("")
 async def get_business_analytics(
     period: Literal["day", "week", "month"] = Query(default="month"),
@@ -199,9 +210,7 @@ async def get_business_analytics(
             "coins_spent": coins["spent"],
             "coins_applied_to_visits": coins["appointment_spent"],
             "coin_discounted_visits": coins["coin_discounted_visits"],
-            "money_coupons_issued": coupons["money_coupons_issued"],
-            "money_coupon_value_rub": coupons["money_coupon_value_rub"],
-            "average_money_coupon_rub": float(coupons["average_money_coupon_rub"]),
+            **serialize_money_coupon_analytics(coupons),
         },
         "popular_services": [serialize_service_analytics(row) for row in services],
         "revenue_trend": [{
