@@ -13,6 +13,24 @@
 <main class="admin-shell">
   <p class="eyebrow">ANDREEVA HAIR LAB</p>
   <h1>Панель администратора</h1>
+  <section class="admin-status analytics-panel">
+    <div class="section-heading"><h2>Аналитика бизнеса</h2><button id="analytics-refresh" type="button" class="secondary">Обновить</button></div>
+    <div class="analytics-periods">
+      <button type="button" data-analytics-period="day">День</button>
+      <button type="button" data-analytics-period="week">Неделя</button>
+      <button type="button" data-analytics-period="month" class="active">Месяц</button>
+    </div>
+    <p id="analytics-range" class="muted">Загружаем статистику…</p>
+    <div id="analytics-metrics" class="analytics-metrics"></div>
+    <div class="analytics-columns">
+      <div><h3>Популярные процедуры</h3><div id="analytics-services"></div></div>
+      <div><h3>Выручка по времени</h3><div id="analytics-trend"></div></div>
+    </div>
+    <p id="analytics-error" role="status"></p>
+    <p class="analytics-note">Выручка считается по фактическим оплатам, внесённым администратором. Коины — по операциям в журнале. Купоны — количество выданных купонов на 500 ₽, а не количество их списаний.</p>
+  </section>
+
+
   <section class="admin-status">
     <h2>Ручное управление коинами</h2>
     <label for="client-id">Telegram ID клиента</label><input id="client-id" type="number" min="1" placeholder="123456789">
