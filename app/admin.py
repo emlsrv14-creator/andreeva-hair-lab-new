@@ -36,7 +36,7 @@ async def create_slot(payload: SlotCreate, admin: dict = Depends(require_admin))
     if payload.starts_at <= datetime.now(payload.starts_at.tzinfo):
         raise HTTPException(status_code=422, detail="Cannot create a slot in the past")
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -71,7 +71,7 @@ async def list_slots(
 ):
     if date_from.tzinfo is None or date_to.tzinfo is None or date_to <= date_from:
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -101,7 +101,7 @@ async def list_slots(
 
 @router.delete("/calendar/slots/{slot_id}")
 async def delete_slot(slot_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT id FROM booking_slots WHERE id = %s FOR UPDATE", (slot_id,))
@@ -136,7 +136,7 @@ async def list_appointments(
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
     if status is not None and status not in allowed:
         raise HTTPException(status_code=422, detail="Invalid appointment status")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -170,7 +170,7 @@ async def update_appointment_status(
     payload: AppointmentStatusUpdate,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
