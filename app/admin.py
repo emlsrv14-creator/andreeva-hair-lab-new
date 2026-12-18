@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_telegram_user
 from app.config import settings
 from app.database import get_connection
-from app.notifications import notify_client_appointment_status
+from app.notifications import notify_client_appointment_status, notify_client_appointment_rescheduled
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -243,6 +243,7 @@ async def reschedule_appointment(appointment_id: int, payload: AppointmentResche
                 await cur.execute("UPDATE appointments SET slot_id=%s, starts_at=%s, ends_at=%s, updated_at=now() WHERE id=%s RETURNING id, starts_at, ends_at", (slot["id"], slot["starts_at"], new_end, appointment_id))
                 updated = await cur.fetchone()
                 await cur.execute("INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id) VALUES (%s, 'reschedule', 'appointment', %s)", (admin["telegram_id"], appointment_id))
+    await notify_client_appointment_rescheduled(telegram_id=appointment["telegram_id"], appointment_id=appointment_id, old_starts_at=appointment["starts_at"], new_starts_at=updated["starts_at"])
     return {"appointment": {"id": updated["id"], "starts_at": updated["starts_at"].isoformat(), "ends_at": updated["ends_at"].isoformat()}}
 
 
