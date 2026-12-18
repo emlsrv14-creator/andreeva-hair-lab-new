@@ -77,6 +77,7 @@ async def run_migrations() -> list[str]:
 
     migrations = discover_migrations()
     applied_now: list[str] = []
+    legacy_schema_baselined = False
 
     async with await AsyncConnection.connect(settings.database_url) as conn:
         async with conn.transaction():
@@ -110,6 +111,7 @@ async def run_migrations() -> list[str]:
                     existing_table_count = (await cur.fetchone())[0]
                     if existing_table_count > 0:
                         await _verify_existing_schema(cur)
+                        legacy_schema_baselined = True
                         for path in migrations:
                             if is_legacy_migration(path):
                                 await cur.execute(
@@ -122,7 +124,7 @@ async def run_migrations() -> list[str]:
                                 )
 
                 for path in migrations:
-                    if is_legacy_migration(path):
+                    if legacy_schema_baselined and is_legacy_migration(path):
                         continue
                     await cur.execute(
                         "SELECT 1 FROM schema_migrations WHERE version = %s",
