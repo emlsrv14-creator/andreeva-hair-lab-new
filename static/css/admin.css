@@ -117,3 +117,12 @@
 .crm-stats .crm-stat-primary b{color:#b8eaff;font-size:clamp(18px,4vw,23px)}
 .crm-stats>div{min-height:68px}
 .crm-stats small{line-height:1.35}
+
+
+.crm-segment-select{width:100%;margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);color:var(--text);font:inherit}
+.crm-segment-tags{display:flex;flex-wrap:wrap;gap:5px}
+.crm-segment-tag{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid var(--line);border-radius:20px;font-size:10px;font-style:normal;font-weight:700;color:var(--muted);background:var(--panel)}
+.crm-segment-vip{color:#f2d18a;border-color:#c49a4a66;background:#c49a4a12}
+.crm-segment-regular{color:#9edbff;border-color:#61bce866;background:#61bce812}
+.crm-segment-new{color:#b9e8c8;border-color:#83c99c66;background:#83c99c12}
+.crm-segment-return{color:#ffb6c1;border-color:#ed849666;background:#ed849612}
