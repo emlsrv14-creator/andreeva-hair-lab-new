@@ -116,18 +116,69 @@ async def adjust_client_coins(
                     raise HTTPException(status_code=404, detail="Client not found")
 
                 expires_at = coin_expiry_date(datetime.now(timezone.utc)) if payload.amount > 0 else None
-                await cur.execute(
-                    """
-                    INSERT INTO coin_transactions
-                      (client_id, transaction_type, amount, balance_effect, expires_at,
-                       created_by_telegram_id, description)
-                    VALUES (%s, 'adjust', %s, %s, %s, %s, %s)
-                    RETURNING id, created_at
-                    """,
-                    (client["id"], payload.amount, payload.amount, expires_at,
-                     admin["telegram_id"], payload.description),
-                )
-                transaction = await cur.fetchone()
+                if payload.amount > 0:
+                    await cur.execute(
+                        """
+                        INSERT INTO coin_transactions
+                          (client_id, transaction_type, amount, balance_effect, expires_at,
+                           created_by_telegram_id, description)
+                        VALUES (%s, 'earn', %s, %s, %s, %s, %s)
+                        RETURNING id, created_at
+                        """,
+                        (client["id"], payload.amount, payload.amount, expires_at,
+                         admin["telegram_id"], payload.description),
+                    )
+                    transaction = await cur.fetchone()
+                else:
+                    await cur.execute(
+                        """
+                        SELECT e.id,
+                               e.amount - COALESCE(
+                                 (SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                                  WHERE c.earn_transaction_id=e.id), 0
+                               ) AS remaining
+                        FROM coin_transactions e
+                        WHERE e.client_id=%s AND e.transaction_type='earn'
+                          AND e.expires_at>now()
+                          AND e.amount > COALESCE(
+                            (SELECT SUM(c.amount) FROM coin_lot_consumptions c
+                             WHERE c.earn_transaction_id=e.id), 0
+                          )
+                        ORDER BY e.expires_at, e.created_at
+                        FOR UPDATE OF e
+                        """,
+                        (client["id"],),
+                    )
+                    lots = await cur.fetchall()
+                    balance = sum(row["remaining"] for row in lots)
+                    deduction = abs(payload.amount)
+                    if deduction > balance:
+                        raise HTTPException(status_code=409, detail="Insufficient coin balance")
+                    await cur.execute(
+                        """
+                        INSERT INTO coin_transactions
+                          (client_id, transaction_type, amount, balance_effect,
+                           created_by_telegram_id, description)
+                        VALUES (%s, 'redeem', %s, %s, %s, %s)
+                        RETURNING id, created_at
+                        """,
+                        (client["id"], -deduction, -deduction, admin["telegram_id"], payload.description),
+                    )
+                    transaction = await cur.fetchone()
+                    left = deduction
+                    for lot in lots:
+                        if left <= 0:
+                            break
+                        take = min(left, lot["remaining"])
+                        await cur.execute(
+                            """
+                            INSERT INTO coin_lot_consumptions
+                              (earn_transaction_id, redeem_transaction_id, amount)
+                            VALUES (%s, %s, %s)
+                            """,
+                            (lot["id"], transaction["id"], take),
+                        )
+                        left -= take
                 await cur.execute(
                     """
                     INSERT INTO admin_audit_log
