@@ -61,6 +61,7 @@
   }
 
   let wheelPrizesLoaded = false;
+  let wheelPrizes = [];
 
   async function loadWheelPrizes() {
     if (wheelPrizesLoaded) return;
@@ -69,6 +70,7 @@
     try {
       const data = await api("/api/wheel/prizes");
       const prizes = (data.prizes || []).filter(prize => prize && prize.title);
+      wheelPrizes = prizes;
       if (!prizes.length) {
         sectors.innerHTML = "";
         wheelResult.textContent = "Сейчас нет доступных призов. Загляните позже.";
@@ -283,7 +285,15 @@
       const data = await api("/api/wheel/spins", {
         method: "POST", body: JSON.stringify({ request_id: pendingSpinRequestId })
       });
-      wheelRotation += 1440 + Math.floor(Math.random() * 720);
+      const prizeIndex = wheelPrizes.findIndex(item => Number(item.id) === Number(data.prize?.id));
+      if (prizeIndex < 0 || !wheelPrizes.length) {
+        throw new Error("Не удалось сопоставить выигрыш с сектором. Обновите приложение и попробуйте ещё раз.");
+      }
+      const sectorStep = 360 / wheelPrizes.length;
+      const targetOffset = (360 - ((prizeIndex * sectorStep) % 360)) % 360;
+      const currentNormalized = ((wheelRotation % 360) + 360) % 360;
+      const alignment = (targetOffset - currentNormalized + 360) % 360;
+      wheelRotation += 360 * (5 + Math.floor(Math.random() * 2)) + alignment;
       wheelDisc.style.transform = "rotate(" + wheelRotation + "deg)";
       await new Promise(resolve => {
         let settled = false;
