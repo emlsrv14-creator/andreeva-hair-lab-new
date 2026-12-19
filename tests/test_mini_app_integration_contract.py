@@ -57,3 +57,20 @@ def test_admin_coin_adjustment_rejects_zero_amount():
 
     assert AdminCoinAdjustment(amount=25, description="Начисление").amount == 25
     assert AdminCoinAdjustment(amount=-25, description="Списание").amount == -25
+
+def test_admin_can_adjust_an_individual_appointment_duration():
+    admin = Path("app/admin.py").read_text(encoding="utf-8")
+    html = Path("static/admin.html").read_text(encoding="utf-8")
+    assert '@router.patch("/appointments/{appointment_id}/duration")' in admin
+    assert "AppointmentDurationUpdate" in admin
+    assert "The adjusted duration exceeds the available calendar window" in admin
+    assert "The adjusted duration overlaps another appointment" in admin
+    assert 'data-duration="' in html
+    assert '"/duration"' in html
+
+
+def test_admin_can_update_default_service_durations():
+    html = Path("static/admin.html").read_text(encoding="utf-8")
+    assert 'id="service-duration-list"' in html
+    assert 'data-save-service-duration="' in html
+    assert '"/api/admin/services/"+id' in html
