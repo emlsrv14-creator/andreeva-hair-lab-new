@@ -1064,3 +1064,35 @@ body.client-page{
     margin: 5px auto 8px !important;
   }
 }
+
+
+/* Refine action buttons and improve readability of the wheel intro copy. */
+@media (max-width: 600px) {
+  #wheel-view .wheel-quick-actions {
+    width: min(86%, 360px) !important;
+    gap: 7px !important;
+    margin: 15px auto 8px !important;
+    transform: translateY(5px) !important;
+  }
+  #wheel-view .wheel-quick-actions .secondary-wheel-button {
+    min-height: 43px !important;
+    padding: 7px 5px !important;
+    font-size: clamp(9px, 2.45vw, 11.5px) !important;
+    border-radius: 13px !important;
+    box-shadow: 0 0 10px rgba(212,137,255,.28), inset 0 0 12px rgba(255,255,255,.07) !important;
+  }
+  #wheel-view h2 {
+    color: #fff5ff !important;
+    font-weight: 700 !important;
+    text-shadow: 0 0 5px rgba(255,226,255,.95), 0 0 13px rgba(232,133,255,.85), 0 0 25px rgba(179,91,255,.65) !important;
+  }
+  #wheel-view > .muted {
+    color: #fff2ff !important;
+    font-size: clamp(13px, 3.4vw, 15px) !important;
+    font-weight: 550 !important;
+    line-height: 1.35 !important;
+    max-width: 340px !important;
+    padding: 2px 12px !important;
+    text-shadow: 0 1px 3px rgba(20,5,35,.95), 0 0 8px rgba(228,176,255,.72), 0 0 16px rgba(174,108,255,.45) !important;
+  }
+}
