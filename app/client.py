@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from uuid import UUID
 
 from app.auth import require_telegram_user
@@ -28,8 +28,15 @@ class WheelSpinRequest(BaseModel):
 
 
 class AdminCoinAdjustment(BaseModel):
-    amount: int = Field(ne=0, ge=-1_000_000, le=1_000_000)
+    amount: int = Field(ge=-1_000_000, le=1_000_000)
     description: str = Field(min_length=2, max_length=500)
+
+    @field_validator("amount")
+    @classmethod
+    def amount_must_not_be_zero(cls, value: int) -> int:
+        if value == 0:
+            raise ValueError("Coin adjustment amount cannot be zero")
+        return value
 
 
 MONEY_COUPON_RE = re.compile(
