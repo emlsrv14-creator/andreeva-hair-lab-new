@@ -26,7 +26,7 @@ async def require_admin(auth: dict = Depends(require_telegram_user)) -> dict:
 
 @public_router.get("")
 async def list_active_services():
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -40,7 +40,7 @@ async def list_active_services():
 
 @admin_router.get("")
 async def list_all_services(admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -54,7 +54,7 @@ async def list_all_services(admin: dict = Depends(require_admin)):
 
 @admin_router.post("", status_code=201)
 async def create_service(payload: ServiceInput, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -79,7 +79,7 @@ async def create_service(payload: ServiceInput, admin: dict = Depends(require_ad
 
 @admin_router.put("/{service_id}")
 async def update_service(service_id: int, payload: ServiceInput, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -107,7 +107,7 @@ async def update_service(service_id: int, payload: ServiceInput, admin: dict = D
 
 @admin_router.delete("/{service_id}")
 async def deactivate_service(service_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
