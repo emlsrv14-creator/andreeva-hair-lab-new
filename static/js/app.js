@@ -24,6 +24,9 @@
   let services = [];
   let selectedSlotId = null;
   let bookingBusy = false;
+  let bookingMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let availableBookingDates = new Set();
+  let bookingCalendarRequest = 0;
 
   async function api(path, options = {}) {
     const response = await fetch(path, {
@@ -114,8 +117,15 @@
       : "Выберите хотя бы одну услугу";
     selectedSlotId = null;
     bookingSubmit.disabled = true;
-    if (bookingDate.value && chosen.length) loadSlots();
-    else bookingSlots.innerHTML = '<p class="muted">Выберите услуги и дату.</p>';
+    if (chosen.length) {
+      loadBookingCalendar();
+      if (bookingDate.value) loadSlots();
+    } else {
+      bookingSlots.innerHTML = '<p class="muted">Выберите услуги и дату.</p>';
+      selectedSlotId = null;
+      bookingSubmit.disabled = true;
+      renderBookingCalendar();
+    }
   }
 
   async function loadServices() {
@@ -164,13 +174,81 @@
     }
     await loadServices();
     const today = new Date();
-    const localDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
-    bookingDate.min = localDate;
-    if (!bookingDate.value || bookingDate.value < localDate) bookingDate.value = localDate;
-    if (selectedServices().length) await loadSlots();
+    bookingMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    bookingDate.value = "";
+    selectedSlotId = null;
+    bookingSubmit.disabled = true;
+    bookingSlots.innerHTML = '<p class="muted">Выберите услугу и свободный день.</p>';
+    await loadBookingCalendar();
   }
 
-  bookingDate.addEventListener("change", loadSlots);
+
+  function bookingMonthKey(value) {
+    return value.getFullYear() + "-" + String(value.getMonth()+1).padStart(2,"0");
+  }
+  function renderBookingCalendar() {
+    const daysRoot=document.getElementById("booking-calendar-days");
+    const monthLabel=document.getElementById("booking-month-label");
+    if(!daysRoot||!monthLabel)return;
+    monthLabel.textContent=bookingMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+    const year=bookingMonth.getFullYear(),month=bookingMonth.getMonth();
+    const firstWeekday=(new Date(year,month,1).getDay()+6)%7;
+    const daysInMonth=new Date(year,month+1,0).getDate();
+    const today=new Date();today.setHours(0,0,0,0);
+    const chosen=selectedServices().length>0;
+    let markup="";
+    for(let i=0;i<firstWeekday;i++)markup+='<span class="booking-calendar-empty"></span>';
+    for(let day=1;day<=daysInMonth;day++){
+      const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+      const dateObj=new Date(year,month,day);dateObj.setHours(0,0,0,0);
+      const available=availableBookingDates.has(key)&&dateObj>=today&&chosen;
+      const selected=bookingDate.value===key;
+      markup+='<button type="button" class="booking-calendar-day'+(available?' available':'')+(selected?' selected':'')+'" data-booking-date="'+key+'" '+(!available?'disabled':'')+'>'+day+'</button>';
+    }
+    daysRoot.innerHTML=markup;
+    const hint=document.getElementById("booking-calendar-hint");
+    if(hint)hint.textContent=!chosen?"Сначала выберите одну или несколько услуг.":availableBookingDates.size?"Свободные дни отмечены сиреневым цветом.":"В этом месяце пока нет свободных дней.";
+  }
+  async function loadBookingCalendar(){
+    const daysRoot=document.getElementById("booking-calendar-days");
+    if(!selectedServices().length){availableBookingDates=new Set();renderBookingCalendar();return;}
+    const requestId=++bookingCalendarRequest;
+    if(daysRoot)daysRoot.innerHTML='<p class="muted">Загружаем свободные дни…</p>';
+    try{
+      const data=await api("/api/booking/dates?month="+encodeURIComponent(bookingMonthKey(bookingMonth)));
+      if(requestId!==bookingCalendarRequest)return;
+      availableBookingDates=new Set(data.dates||[]);
+      if(bookingDate.value&&!availableBookingDates.has(bookingDate.value)){
+        bookingDate.value="";selectedSlotId=null;bookingSubmit.disabled=true;
+        bookingSlots.innerHTML='<p class="muted">Выберите свободный день.</p>';
+      }
+      renderBookingCalendar();
+    }catch(error){
+      if(requestId!==bookingCalendarRequest)return;
+      availableBookingDates=new Set();
+      if(daysRoot)daysRoot.innerHTML='<p class="error">'+esc(error.message||"Не удалось загрузить календарь")+'</p>';
+      const hint=document.getElementById("booking-calendar-hint");
+      if(hint)hint.textContent="Не удалось получить свободные даты. Попробуйте обновить месяц.";
+    }
+  }
+  document.getElementById("booking-month-prev")?.addEventListener("click",()=>{
+    bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()-1,1);
+    bookingDate.value="";selectedSlotId=null;bookingSubmit.disabled=true;
+    bookingSlots.innerHTML='<p class="muted">Выберите свободный день.</p>';loadBookingCalendar();
+  });
+  document.getElementById("booking-month-next")?.addEventListener("click",()=>{
+    bookingMonth=new Date(bookingMonth.getFullYear(),bookingMonth.getMonth()+1,1);
+    bookingDate.value="";selectedSlotId=null;bookingSubmit.disabled=true;
+    bookingSlots.innerHTML='<p class="muted">Выберите свободный день.</p>';loadBookingCalendar();
+  });
+  document.getElementById("booking-calendar-days")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-booking-date]");
+    if(!button||button.disabled)return;
+    bookingDate.value=button.dataset.bookingDate;
+    selectedSlotId=null;bookingSubmit.disabled=true;
+    renderBookingCalendar();loadSlots();
+  });
+
   bookingSlots.addEventListener("click", event => {
     const button = event.target.closest("[data-slot]");
     if (!button) return;
