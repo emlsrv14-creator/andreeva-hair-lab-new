@@ -45,3 +45,15 @@ def test_client_mini_app_has_dom_elements_required_by_script():
     )
     for element_id in required_ids:
         assert f'id="{element_id}"' in html, element_id
+
+
+def test_admin_coin_adjustment_rejects_zero_amount():
+    import pytest
+    from pydantic import ValidationError
+    from app.client import AdminCoinAdjustment
+
+    with pytest.raises(ValidationError):
+        AdminCoinAdjustment(amount=0, description="Нулевая операция")
+
+    assert AdminCoinAdjustment(amount=25, description="Начисление").amount == 25
+    assert AdminCoinAdjustment(amount=-25, description="Списание").amount == -25
