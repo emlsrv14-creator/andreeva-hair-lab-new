@@ -56,7 +56,7 @@ def is_500_rub_coupon(title: str, description: str) -> bool:
 
 @router.get("/api/client/profile")
 async def client_profile(auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT * FROM clients WHERE telegram_id=%s", (auth["telegram_id"],))
             client = await cur.fetchone()
@@ -143,7 +143,7 @@ async def create_admin_client_note(
     note = payload.note.strip()
     if not note:
         raise HTTPException(status_code=422, detail="Note cannot be empty")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -175,7 +175,7 @@ async def update_admin_client_note(
     note = payload.note.strip()
     if not note:
         raise HTTPException(status_code=422, detail="Note cannot be empty")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -211,7 +211,7 @@ async def delete_admin_client_note(
     note_id: int,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -242,7 +242,7 @@ class MarketingConsentUpdate(BaseModel):
 
 @router.post("/api/client/marketing-consent")
 async def update_marketing_consent(payload: MarketingConsentUpdate, auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -295,7 +295,7 @@ async def _marketing_recipients(cur, segment: str):
 
 @router.post("/api/admin/marketing/preview")
 async def preview_marketing_broadcast(payload: MarketingBroadcastRequest, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             recipients = await _marketing_recipients(cur, payload.segment)
     return {"segment": payload.segment, "eligible_count": len(recipients), "message": payload.message}
@@ -306,7 +306,7 @@ async def send_marketing_broadcast(payload: MarketingBroadcastRequest, admin: di
     if not settings.telegram_bot_token:
         raise HTTPException(status_code=503, detail="Telegram bot is not configured")
     from aiogram import Bot
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             recipients = await _marketing_recipients(cur, payload.segment)
     bot = Bot(token=settings.telegram_bot_token)
@@ -322,7 +322,7 @@ async def send_marketing_broadcast(payload: MarketingBroadcastRequest, admin: di
                 logger.exception("Marketing broadcast failed for Telegram ID %s", recipient["telegram_id"])
     finally:
         await bot.session.close()
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -341,7 +341,7 @@ async def adjust_client_coins(
     payload: AdminCoinAdjustment,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT id FROM clients WHERE telegram_id=%s FOR UPDATE", (telegram_id,))
@@ -450,7 +450,7 @@ async def public_wheel_prizes():
 async def spin_wheel(payload: WheelSpinRequest, auth: dict = Depends(require_telegram_user)):
     user = auth["user"]
     now = datetime.now(timezone.utc)
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -570,7 +570,7 @@ async def search_clients(
     if segment not in allowed_segments:
         raise HTTPException(status_code=422, detail="Invalid client segment")
     limit = max(1, min(limit, 50))
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -674,7 +674,7 @@ async def admin_money_coupons(
     query = normalize_client_search_query(q)
     pattern = f"%{query}%"
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -755,7 +755,7 @@ async def admin_money_coupons(
 
 @router.get("/api/admin/clients/{telegram_id}/summary")
 async def admin_client_summary(telegram_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT * FROM clients WHERE telegram_id=%s", (telegram_id,))
             client = await cur.fetchone()
