@@ -37,7 +37,7 @@ async def create_slot(payload: SlotCreate, admin: dict = Depends(require_admin))
     if payload.starts_at <= datetime.now(payload.starts_at.tzinfo):
         raise HTTPException(status_code=422, detail="Cannot create a slot in the past")
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -72,19 +72,20 @@ async def list_slots(
 ):
     if date_from.tzinfo is None or date_to.tzinfo is None or date_to <= date_from:
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
                 SELECT s.id, s.starts_at, s.ends_at, s.is_available,
                        a.id AS appointment_id, a.status AS appointment_status,
+                       a.starts_at AS appointment_starts_at, a.ends_at AS appointment_ends_at,
                        c.telegram_id, c.telegram_username, c.first_name, c.last_name,
                        (SELECT p.actual_amount_rub FROM payments p WHERE p.appointment_id=a.id) AS actual_paid_rub,
                        (SELECT string_agg(aps.service_name_snapshot, ', ' ORDER BY aps.service_name_snapshot)
                         FROM appointment_services aps WHERE aps.appointment_id=a.id) AS service_names
                 FROM booking_slots s
                 LEFT JOIN LATERAL (
-                    SELECT a0.id, a0.client_id, a0.status
+                    SELECT a0.id, a0.client_id, a0.status, a0.starts_at, a0.ends_at
                     FROM appointments a0
                     WHERE a0.slot_id = s.id
                     ORDER BY a0.created_at DESC
@@ -102,6 +103,7 @@ async def list_slots(
         "ends_at": r["ends_at"].isoformat(), "is_available": r["is_available"],
         "appointment": None if r["appointment_id"] is None else {
             "id": r["appointment_id"], "status": r["appointment_status"],
+            "starts_at": r["appointment_starts_at"].isoformat(), "ends_at": r["appointment_ends_at"].isoformat(),
             "telegram_id": r["telegram_id"], "username": r["telegram_username"],
             "first_name": r["first_name"], "last_name": r["last_name"],
             "actual_paid_rub": r["actual_paid_rub"], "service_names": r["service_names"] or ""
@@ -111,7 +113,7 @@ async def list_slots(
 
 @router.delete("/calendar/slots/{slot_id}")
 async def delete_slot(slot_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT id FROM booking_slots WHERE id = %s FOR UPDATE", (slot_id,))
@@ -146,7 +148,7 @@ async def list_appointments(
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
     if status is not None and status not in allowed:
         raise HTTPException(status_code=422, detail="Invalid appointment status")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -180,7 +182,7 @@ async def update_appointment_status(
     payload: AppointmentStatusUpdate,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -220,7 +222,7 @@ class AppointmentReschedule(BaseModel):
 
 @router.patch("/appointments/{appointment_id}/reschedule")
 async def reschedule_appointment(appointment_id: int, payload: AppointmentReschedule, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT a.id, a.status, a.starts_at, a.ends_at, c.telegram_id FROM appointments a JOIN clients c ON c.id=a.client_id WHERE a.id=%s FOR UPDATE OF a", (appointment_id,))
@@ -249,7 +251,7 @@ async def reschedule_appointment(appointment_id: int, payload: AppointmentResche
 
 @router.get("/appointments/{appointment_id}/reschedule-slots")
 async def reschedule_slots(appointment_id: int, day: date = Query(alias="date"), admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT starts_at, ends_at, status FROM appointments WHERE id=%s", (appointment_id,))
             appointment = await cur.fetchone()
@@ -261,3 +263,70 @@ async def reschedule_slots(appointment_id: int, day: date = Query(alias="date"),
             await cur.execute("SELECT s.id, s.starts_at FROM booking_slots s WHERE s.is_available=TRUE AND s.starts_at::date=%s AND s.starts_at>now() AND s.ends_at>=s.starts_at+%s AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.id<>%s AND a.starts_at<s.starts_at+%s AND a.ends_at>s.starts_at AND a.status IN ('pending','confirmed')) ORDER BY s.starts_at", (day,duration,appointment_id,duration))
             rows = await cur.fetchall()
     return {"slots": [{"id": row["id"], "starts_at": row["starts_at"].isoformat()} for row in rows]}
+
+class AppointmentDurationUpdate(BaseModel):
+    duration_minutes: int = Field(ge=15, le=1440)
+
+
+@router.patch("/appointments/{appointment_id}/duration")
+async def update_appointment_duration(
+    appointment_id: int,
+    payload: AppointmentDurationUpdate,
+    admin: dict = Depends(require_admin),
+):
+    """Adjust the duration of one appointment without changing its start time."""
+    async with get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    SELECT a.id, a.starts_at, a.ends_at, a.status, a.slot_id,
+                           s.ends_at AS slot_ends_at
+                    FROM appointments a
+                    LEFT JOIN booking_slots s ON s.id = a.slot_id
+                    WHERE a.id = %s
+                    FOR UPDATE OF a
+                    """,
+                    (appointment_id,),
+                )
+                appointment = await cur.fetchone()
+                if not appointment:
+                    raise HTTPException(status_code=404, detail="Appointment not found")
+                if appointment["status"] not in {"pending", "confirmed"}:
+                    raise HTTPException(status_code=409, detail="Only active appointments can be adjusted")
+                new_end = appointment["starts_at"] + timedelta(minutes=payload.duration_minutes)
+                if appointment["slot_ends_at"] and new_end > appointment["slot_ends_at"]:
+                    raise HTTPException(status_code=409, detail="The adjusted duration exceeds the available calendar window")
+                await cur.execute(
+                    """
+                    SELECT id FROM appointments
+                    WHERE id <> %s AND starts_at < %s AND ends_at > %s
+                      AND status IN ('pending', 'confirmed')
+                    FOR UPDATE
+                    """,
+                    (appointment_id, new_end, appointment["starts_at"]),
+                )
+                if await cur.fetchone():
+                    raise HTTPException(status_code=409, detail="The adjusted duration overlaps another appointment")
+                await cur.execute(
+                    """
+                    UPDATE appointments SET ends_at = %s, updated_at = now()
+                    WHERE id = %s RETURNING id, starts_at, ends_at
+                    """,
+                    (new_end, appointment_id),
+                )
+                updated = await cur.fetchone()
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                    VALUES (%s, 'adjust_duration', 'appointment', %s,
+                            jsonb_build_object('duration_minutes', %s))
+                    """,
+                    (admin["telegram_id"], appointment_id, payload.duration_minutes),
+                )
+    return {"appointment": {
+        "id": updated["id"],
+        "starts_at": updated["starts_at"].isoformat(),
+        "ends_at": updated["ends_at"].isoformat(),
+        "duration_minutes": payload.duration_minutes,
+    }}

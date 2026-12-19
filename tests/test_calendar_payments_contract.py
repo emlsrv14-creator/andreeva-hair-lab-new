@@ -92,7 +92,7 @@ def test_analytics_service_summary_handles_zero_procedures():
 def test_analytics_route_is_registered():
     assert any(route.path == "/api/admin/analytics" for route in analytics_router.routes)
 
- 
+
 def test_money_coupon_awards_coins_equal_to_any_face_value():
     from app.client import money_coupon_amount
     assert money_coupon_amount("Купон 500 ₽", "") == 500

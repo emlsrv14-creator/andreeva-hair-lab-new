@@ -26,7 +26,7 @@ class PrizeInput(BaseModel):
 
 @router.get("/prizes")
 async def list_prizes(admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("""
                 SELECT id, title, description, color, weight, is_active,
@@ -39,7 +39,7 @@ async def list_prizes(admin: dict = Depends(require_admin)):
 
 @router.post("/prizes", status_code=201)
 async def create_prize(payload: PrizeInput, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("""
@@ -60,7 +60,7 @@ async def create_prize(payload: PrizeInput, admin: dict = Depends(require_admin)
 
 @router.put("/prizes/{prize_id}")
 async def update_prize(prize_id: int, payload: PrizeInput, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("""
@@ -83,7 +83,7 @@ async def update_prize(prize_id: int, payload: PrizeInput, admin: dict = Depends
 
 @router.delete("/prizes/{prize_id}")
 async def deactivate_prize(prize_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("""
@@ -104,7 +104,7 @@ async def deactivate_prize(prize_id: int, admin: dict = Depends(require_admin)):
 async def list_spins(limit: int = 100, admin: dict = Depends(require_admin)):
     if limit < 1 or limit > 500:
         raise HTTPException(status_code=422, detail="Limit must be between 1 and 500")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("""
                 SELECT ws.id, ws.prize_title_snapshot, ws.created_at,

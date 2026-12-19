@@ -137,6 +137,13 @@
   </section>
 
 
+  <section class="admin-status">
+    <div class="section-heading"><h2>Длительность процедур</h2><button id="services-duration-refresh" type="button" class="secondary">Обновить</button></div>
+    <p class="muted">Здесь задаётся стандартное время услуги. Для отдельной записи его можно изменить прямо в календаре.</p>
+    <div id="service-duration-list"><p class="muted">Загружаем услуги…</p></div>
+    <p id="service-duration-result" role="status"></p>
+  </section>
+
   <section class="admin-status calendar-panel">
     <div class="section-heading">
       <h2>Календарь записей</h2>
@@ -697,6 +704,40 @@
   monthInput.value = monthValue(today);
   slotDate.value = today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
 
+  async function loadServiceDurations() {
+    const root=$("service-duration-list");
+    root.textContent="Загружаем услуги…";
+    try {
+      const data=await api("/api/admin/services");
+      const items=data.services||[];
+      root.innerHTML=items.length?items.map(service=>
+        '<article class="calendar-row"><div class="calendar-detail"><b>'+esc(service.name)+'</b><small>'+esc(service.description||"")+'</small></div>'+
+        '<div class="calendar-actions"><label>Минуты <input type="number" min="15" max="1440" step="5" id="service-duration-'+service.id+'" value="'+Number(service.duration_minutes)+'"></label>'+
+        '<button class="small" data-save-service-duration="'+service.id+'">Сохранить</button></div></article>'
+      ).join(""):'<p class="muted">Каталог услуг пока пуст. После добавления услуг здесь можно будет менять стандартную длительность.</p>';
+    } catch(error) { root.textContent="Не удалось загрузить услуги: "+error.message; }
+  }
+
+  $("service-duration-refresh").addEventListener("click",loadServiceDurations);
+  $("service-duration-list").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-save-service-duration]");
+    if(!button)return;
+    const id=button.dataset.saveServiceDuration;
+    const minutes=Number($("service-duration-"+id).value);
+    if(!Number.isInteger(minutes)||minutes<15||minutes>1440){
+      $("service-duration-result").textContent="Укажи длительность от 15 до 1440 минут.";
+      return;
+    }
+    try {
+      const data=await api("/api/admin/services");
+      const service=(data.services||[]).find(item=>String(item.id)===String(id));
+      if(!service)throw new Error("Услуга не найдена. Обнови список.");
+      await api("/api/admin/services/"+id,{method:"PUT",body:JSON.stringify({...service,duration_minutes:minutes})});
+      $("service-duration-result").textContent="Стандартное время «"+service.name+"» сохранено: "+minutes+" мин.";
+      await loadServiceDurations();
+    } catch(error) { $("service-duration-result").textContent=error.message; }
+  });
+
   function monthRange(value) {
     const [y,m] = value.split("-").map(Number);
     const nextYear = m === 12 ? y + 1 : y;
@@ -752,7 +793,7 @@
         const actions = a ? (
           '<div class="calendar-actions">'+
           (a.status==="pending" ? '<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>' : '')+
-          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
+          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-duration="'+a.id+'" data-start="'+a.starts_at+'" data-end="'+a.ends_at+'">Время процедуры</button><button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
           (a.status==="completed" && a.actual_paid_rub === null ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : (a.actual_paid_rub !== null ? '<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>' : ''))+
           '</div>'
         ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
@@ -785,7 +826,7 @@
       const a=s.appointment;
       const client=a?[a.first_name,a.last_name].filter(Boolean).join(" ")||(a.username?"@"+a.username:"Клиент"):"";
       const status=a?a.status:(s.is_available?"Свободно":"Закрыто");
-      const actions=a?'<div class="calendar-actions">'+(a.status==="pending"?'<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>':'')+(['pending','confirmed'].includes(a.status)?'<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>':'')+(a.status==="completed"&&a.actual_paid_rub===null?'<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>':(a.actual_paid_rub!==null?'<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>':''))+'</div>' : (s.is_available?'<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>':"");
+      const actions=a?'<div class="calendar-actions">'+(a.status==="pending"?'<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>':'')+(['pending','confirmed'].includes(a.status)?'<button class="small" data-duration="'+a.id+'" data-start="'+a.starts_at+'" data-end="'+a.ends_at+'">Время процедуры</button><button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>':'')+(a.status==="completed"&&a.actual_paid_rub===null?'<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>':(a.actual_paid_rub!==null?'<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>':''))+'</div>' : (s.is_available?'<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>':"");
       return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a?a.status:(s.is_available?"free":"closed"))+'">'+status+'</span>'+(a?'<b>'+esc(client)+'</b><small>'+esc(a.service_names||"")+'</small><small>Telegram ID: '+a.telegram_id+'</small>':'')+'</div>'+actions+'</article>';
     }).join(""):'<p class="muted">На выбранную дату нет окон и записей.</p>';
   });
@@ -794,8 +835,19 @@
     const deleteButton = event.target.closest("[data-delete-slot]");
     const paymentButton = event.target.closest("[data-payment]");
     const rescheduleButton = event.target.closest("[data-reschedule]");
+    const durationButton = event.target.closest("[data-duration]");
     try {
-      if(rescheduleButton) {
+      if(durationButton) {
+        const id=durationButton.dataset.duration;
+        const current=Math.round((new Date(durationButton.dataset.end)-new Date(durationButton.dataset.start))/60000);
+        const entered=prompt("Новая длительность процедуры в минутах. Текущая: "+current+" мин.",String(current));
+        if(entered===null)return;
+        const minutes=Number(entered);
+        if(!Number.isInteger(minutes)||minutes<15||minutes>1440){$("calendar-result").textContent="Укажи длительность от 15 до 1440 минут.";return;}
+        await api("/api/admin/appointments/"+id+"/duration",{method:"PATCH",body:JSON.stringify({duration_minutes:minutes})});
+        $("calendar-result").textContent="Длительность записи обновлена: "+minutes+" мин.";
+        await loadCalendar();
+      } else if(rescheduleButton) {
         const id=rescheduleButton.dataset.reschedule;
         const day=prompt("Новая дата записи (ГГГГ-ММ-ДД):");
         if(!day) return;
@@ -827,7 +879,10 @@
   $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);calendarSelectedDay="";loadCalendar();});
   monthInput.addEventListener("change",()=>{calendarSelectedDay="";loadCalendar();});
 
-  loadAnalytics();\n  loadExpenses();\n  loadPrizes(); loadSpins();
+  loadAnalytics();
+  loadServiceDurations();
+  loadExpenses();
+  loadPrizes(); loadSpins();
   loadCalendar();
 })();
 </script>
