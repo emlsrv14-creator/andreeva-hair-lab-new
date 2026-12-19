@@ -900,3 +900,60 @@ body.client-page{
   77% { transform: translate3d(calc(var(--dx) * .78),calc(var(--dy) * -.38),0) rotate(20deg) scale(1.12); opacity: .7; }
   100% { transform: translate3d(var(--dx),var(--dy),0) rotate(-14deg) scale(.9); opacity: .35; }
 }
+
+
+/* Match the supplied reference: large central spin control and raised wheel. */
+@media (max-width: 600px) {
+  .client-page { padding-top: 2px !important; }
+  .app-shell { padding-top: 0 !important; }
+  .garland { height: 15px !important; transform: translateY(-7px) !important; }
+  .wheel-brand-panel {
+    margin: -3px auto 2px !important;
+    padding: 3px 6px 2px !important;
+    width: min(78%, 330px) !important;
+    transform: translateY(-9px) !important;
+  }
+  .wheel-brand-panel .wheel-brand {
+    font-size: 10px !important;
+    letter-spacing: .12em !important;
+    line-height: 1.15 !important;
+  }
+  .brand-ornament { margin-top: -7px !important; font-size: 10px !important; }
+  #wheel-view h2 { margin-top: -3px !important; font-size: 24px !important; }
+  #wheel-view > .muted { font-size: 12px !important; line-height: 1.22 !important; }
+  .wheel-quick-actions { margin-top: 5px !important; }
+  .wheel-stage {
+    width: min(82vw, 350px) !important;
+    margin: 0 auto 0 !important;
+    padding: 0 !important;
+    transform: translateY(-18px) !important;
+  }
+  .wheel-disc { width: 100% !important; margin: 0 auto !important; }
+  .wheel-disc .wheel-center.spin-center-button {
+    position: absolute !important;
+    z-index: 5 !important;
+    width: 29% !important;
+    height: 29% !important;
+    min-width: 0 !important;
+    aspect-ratio: 1 !important;
+    border-radius: 50% !important;
+    padding: 3px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    border: 3px solid #f7ddff !important;
+    background: radial-gradient(circle at 35% 22%,#eacaff 0%,#b56be8 42%,#7d36b5 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 0 0 5px rgba(209,157,255,.2),0 0 16px #ed8aff,0 0 30px rgba(206,77,255,.8),inset 0 0 15px rgba(255,255,255,.28) !important;
+    font-weight: 800 !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    cursor: pointer !important;
+  }
+  .spin-center-star { font-size: clamp(13px,4vw,20px) !important; line-height: 1 !important; }
+  .spin-center-label { font-size: clamp(9px,2.7vw,13px) !important; line-height: 1.12 !important; }
+  .wheel-center.spin-center-button:disabled { opacity: .8 !important; cursor: wait !important; }
+  #wheel-result { margin-top: -12px !important; font-size: 11px !important; }
+}
