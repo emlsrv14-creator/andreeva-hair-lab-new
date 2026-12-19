@@ -752,7 +752,7 @@
         const actions = a ? (
           '<div class="calendar-actions">'+
           (a.status==="pending" ? '<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>' : '')+
-          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
+          (["pending","confirmed"].includes(a.status) ? '<button class="small" data-duration="'+a.id+'" data-start="'+a.starts_at+'" data-end="'+a.ends_at+'">Время процедуры</button><button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>' : '')+
           (a.status==="completed" && a.actual_paid_rub === null ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : (a.actual_paid_rub !== null ? '<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>' : ''))+
           '</div>'
         ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
@@ -785,7 +785,7 @@
       const a=s.appointment;
       const client=a?[a.first_name,a.last_name].filter(Boolean).join(" ")||(a.username?"@"+a.username:"Клиент"):"";
       const status=a?a.status:(s.is_available?"Свободно":"Закрыто");
-      const actions=a?'<div class="calendar-actions">'+(a.status==="pending"?'<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>':'')+(['pending','confirmed'].includes(a.status)?'<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>':'')+(a.status==="completed"&&a.actual_paid_rub===null?'<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>':(a.actual_paid_rub!==null?'<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>':''))+'</div>' : (s.is_available?'<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>':"");
+      const actions=a?'<div class="calendar-actions">'+(a.status==="pending"?'<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>':'')+(['pending','confirmed'].includes(a.status)?'<button class="small" data-duration="'+a.id+'" data-start="'+a.starts_at+'" data-end="'+a.ends_at+'">Время процедуры</button><button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>':'')+(a.status==="completed"&&a.actual_paid_rub===null?'<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>':(a.actual_paid_rub!==null?'<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>':''))+'</div>' : (s.is_available?'<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>':"");
       return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a?a.status:(s.is_available?"free":"closed"))+'">'+status+'</span>'+(a?'<b>'+esc(client)+'</b><small>'+esc(a.service_names||"")+'</small><small>Telegram ID: '+a.telegram_id+'</small>':'')+'</div>'+actions+'</article>';
     }).join(""):'<p class="muted">На выбранную дату нет окон и записей.</p>';
   });
@@ -794,8 +794,19 @@
     const deleteButton = event.target.closest("[data-delete-slot]");
     const paymentButton = event.target.closest("[data-payment]");
     const rescheduleButton = event.target.closest("[data-reschedule]");
+    const durationButton = event.target.closest("[data-duration]");
     try {
-      if(rescheduleButton) {
+      if(durationButton) {
+        const id=durationButton.dataset.duration;
+        const current=Math.round((new Date(durationButton.dataset.end)-new Date(durationButton.dataset.start))/60000);
+        const entered=prompt("Новая длительность процедуры в минутах. Текущая: "+current+" мин.",String(current));
+        if(entered===null)return;
+        const minutes=Number(entered);
+        if(!Number.isInteger(minutes)||minutes<15||minutes>1440){$("calendar-result").textContent="Укажи длительность от 15 до 1440 минут.";return;}
+        await api("/api/admin/appointments/"+id+"/duration",{method:"PATCH",body:JSON.stringify({duration_minutes:minutes})});
+        $("calendar-result").textContent="Длительность записи обновлена: "+minutes+" мин.";
+        await loadCalendar();
+      } else if(rescheduleButton) {
         const id=rescheduleButton.dataset.reschedule;
         const day=prompt("Новая дата записи (ГГГГ-ММ-ДД):");
         if(!day) return;
