@@ -35,7 +35,7 @@ async def record_actual_payment(payload: PaymentCreate, admin: dict = Depends(re
     now = datetime.now(timezone.utc)
     expiry = coin_expiry_date(now)
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -108,7 +108,7 @@ async def record_actual_payment(payload: PaymentCreate, admin: dict = Depends(re
 
 @router.get("/client/coins")
 async def get_coin_balance(auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT id FROM clients WHERE telegram_id = %s", (auth["telegram_id"],))
             client = await cur.fetchone()
@@ -141,7 +141,7 @@ async def get_coin_balance(auth: dict = Depends(require_telegram_user)):
 
 @router.get("/client/coins/history")
 async def get_coin_history(auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT id FROM clients WHERE telegram_id = %s", (auth["telegram_id"],))
             client = await cur.fetchone()
@@ -167,7 +167,7 @@ async def get_coin_history(auth: dict = Depends(require_telegram_user)):
 
 @router.post("/client/coins/redeem")
 async def redeem_coins(payload: CoinRedeem, auth: dict = Depends(require_telegram_user)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
