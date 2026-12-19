@@ -29,10 +29,11 @@ async def available_dates(month: str = Query(pattern=r"^\d{4}-\d{2}$")):
         async with conn.cursor() as cur:
             await cur.execute(
                 """
-                SELECT DISTINCT s.starts_at::date AS booking_date
+                SELECT DISTINCT (s.starts_at AT TIME ZONE 'Europe/Moscow')::date AS booking_date
                 FROM booking_slots s
                 WHERE s.is_available = TRUE
-                  AND s.starts_at >= %s AND s.starts_at < %s
+                  AND s.starts_at >= (%s::date::timestamp AT TIME ZONE 'Europe/Moscow')
+                  AND s.starts_at < (%s::date::timestamp AT TIME ZONE 'Europe/Moscow')
                   AND s.starts_at > now()
                   AND NOT EXISTS (
                     SELECT 1 FROM appointments a
@@ -77,7 +78,7 @@ async def available_slots(
                        s.ends_at AS slot_ends_at
                 FROM booking_slots s
                 WHERE s.is_available = TRUE
-                  AND s.starts_at::date = %s
+                  AND (s.starts_at AT TIME ZONE 'Europe/Moscow')::date = %s
                   AND s.starts_at > now()
                   AND (%s = 0 OR s.ends_at >= s.starts_at + (%s * interval '1 minute'))
                   AND NOT EXISTS (
