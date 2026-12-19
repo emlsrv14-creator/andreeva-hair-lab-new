@@ -931,6 +931,9 @@ body.client-page{
   .wheel-disc { width: 100% !important; margin: 0 auto !important; }
   .wheel-disc .wheel-center.spin-center-button {
     position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%,-50%) !important;
     z-index: 5 !important;
     width: 29% !important;
     height: 29% !important;
