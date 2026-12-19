@@ -879,7 +879,10 @@
   $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);calendarSelectedDay="";loadCalendar();});
   monthInput.addEventListener("change",()=>{calendarSelectedDay="";loadCalendar();});
 
-  loadAnalytics();\n  loadExpenses();\n  loadPrizes(); loadSpins();
+  loadAnalytics();
+  loadServiceDurations();
+  loadExpenses();
+  loadPrizes(); loadSpins();
   loadCalendar();
 })();
 </script>
