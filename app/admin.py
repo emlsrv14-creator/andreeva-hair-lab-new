@@ -261,3 +261,70 @@ async def reschedule_slots(appointment_id: int, day: date = Query(alias="date"),
             await cur.execute("SELECT s.id, s.starts_at FROM booking_slots s WHERE s.is_available=TRUE AND s.starts_at::date=%s AND s.starts_at>now() AND s.ends_at>=s.starts_at+%s AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.id<>%s AND a.starts_at<s.starts_at+%s AND a.ends_at>s.starts_at AND a.status IN ('pending','confirmed')) ORDER BY s.starts_at", (day,duration,appointment_id,duration))
             rows = await cur.fetchall()
     return {"slots": [{"id": row["id"], "starts_at": row["starts_at"].isoformat()} for row in rows]}
+
+class AppointmentDurationUpdate(BaseModel):
+    duration_minutes: int = Field(ge=15, le=1440)
+
+
+@router.patch("/appointments/{appointment_id}/duration")
+async def update_appointment_duration(
+    appointment_id: int,
+    payload: AppointmentDurationUpdate,
+    admin: dict = Depends(require_admin),
+):
+    """Adjust the duration of one appointment without changing its start time."""
+    async with get_connection() as conn:
+        async with conn.transaction():
+            async with conn.cursor() as cur:
+                await cur.execute(
+                    """
+                    SELECT a.id, a.starts_at, a.ends_at, a.status, a.slot_id,
+                           s.ends_at AS slot_ends_at
+                    FROM appointments a
+                    LEFT JOIN booking_slots s ON s.id = a.slot_id
+                    WHERE a.id = %s
+                    FOR UPDATE OF a
+                    """,
+                    (appointment_id,),
+                )
+                appointment = await cur.fetchone()
+                if not appointment:
+                    raise HTTPException(status_code=404, detail="Appointment not found")
+                if appointment["status"] not in {"pending", "confirmed"}:
+                    raise HTTPException(status_code=409, detail="Only active appointments can be adjusted")
+                new_end = appointment["starts_at"] + timedelta(minutes=payload.duration_minutes)
+                if appointment["slot_ends_at"] and new_end > appointment["slot_ends_at"]:
+                    raise HTTPException(status_code=409, detail="The adjusted duration exceeds the available calendar window")
+                await cur.execute(
+                    """
+                    SELECT id FROM appointments
+                    WHERE id <> %s AND starts_at < %s AND ends_at > %s
+                      AND status IN ('pending', 'confirmed')
+                    FOR UPDATE
+                    """,
+                    (appointment_id, new_end, appointment["starts_at"]),
+                )
+                if await cur.fetchone():
+                    raise HTTPException(status_code=409, detail="The adjusted duration overlaps another appointment")
+                await cur.execute(
+                    """
+                    UPDATE appointments SET ends_at = %s, updated_at = now()
+                    WHERE id = %s RETURNING id, starts_at, ends_at
+                    """,
+                    (new_end, appointment_id),
+                )
+                updated = await cur.fetchone()
+                await cur.execute(
+                    """
+                    INSERT INTO admin_audit_log (admin_telegram_id, action, entity_type, entity_id, details)
+                    VALUES (%s, 'adjust_duration', 'appointment', %s,
+                            jsonb_build_object('duration_minutes', %s))
+                    """,
+                    (admin["telegram_id"], appointment_id, payload.duration_minutes),
+                )
+    return {"appointment": {
+        "id": updated["id"],
+        "starts_at": updated["starts_at"].isoformat(),
+        "ends_at": updated["ends_at"].isoformat(),
+        "duration_minutes": payload.duration_minutes,
+    }}
