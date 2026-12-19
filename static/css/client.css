@@ -1015,3 +1015,52 @@ body.client-page{
   }
   #wheel-result { margin: 2px auto 8px !important; }
 }
+
+
+/* Balanced mobile composition: reveal the full multicolor garland and lower content slightly. */
+@media (max-width: 600px) {
+  #wheel-view {
+    padding-top: max(14px, env(safe-area-inset-top)) !important;
+  }
+  #wheel-view .garland {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 4 !important;
+    height: 34px !important;
+    margin: 5px auto 8px !important;
+    padding: 0 10px !important;
+    transform: none !important;
+    border-top-width: 3px !important;
+    filter: drop-shadow(0 0 7px rgba(235,185,255,.55)) !important;
+  }
+  #wheel-view .bulb {
+    width: 10px !important;
+    height: 15px !important;
+    margin-top: 7px !important;
+    opacity: 1 !important;
+    animation-duration: 2.8s !important;
+  }
+  #wheel-view .wheel-brand-panel {
+    margin: 0 auto 5px !important;
+    transform: none !important;
+  }
+  #wheel-view .brand-ornament,
+  #wheel-view h2,
+  #wheel-view > .muted {
+    transform: none !important;
+  }
+  #wheel-view .wheel-quick-actions {
+    transform: none !important;
+    margin-top: 8px !important;
+  }
+  #wheel-view .wheel-stage {
+    transform: translateY(8px) !important;
+    margin: 7px auto 12px !important;
+  }
+  #wheel-view #wheel-result {
+    transform: none !important;
+    margin: 5px auto 8px !important;
+  }
+}
