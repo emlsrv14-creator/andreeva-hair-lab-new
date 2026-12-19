@@ -95,7 +95,7 @@ async def create_business_expense(
     description = payload.description.strip()
     if len(category) < 2:
         raise HTTPException(status_code=422, detail="Expense category is required")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -130,7 +130,7 @@ async def list_business_expenses(
     admin: dict = Depends(require_admin),
 ):
     start_at, end_at = analytics_period_range(period)
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -155,7 +155,7 @@ async def delete_business_expense(
     expense_id: int,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -187,7 +187,7 @@ async def get_business_analytics(
     admin: dict = Depends(require_admin),
 ):
     start_at, end_at = analytics_period_range(period)
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
