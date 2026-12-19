@@ -215,7 +215,9 @@
     const requestId=++bookingCalendarRequest;
     if(daysRoot)daysRoot.innerHTML='<p class="muted">Загружаем свободные дни…</p>';
     try{
-      const data=await api("/api/booking/dates?month="+encodeURIComponent(bookingMonthKey(bookingMonth)));
+      const params=new URLSearchParams({month:bookingMonthKey(bookingMonth)});
+      selectedServices().forEach(service=>params.append("service_ids",service.id));
+      const data=await api("/api/booking/dates?"+params.toString());
       if(requestId!==bookingCalendarRequest)return;
       availableBookingDates=new Set(data.dates||[]);
       if(bookingDate.value&&!availableBookingDates.has(bookingDate.value)){
