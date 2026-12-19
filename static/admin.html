@@ -157,6 +157,7 @@
       <p id="slot-result" role="status"></p>
     </div>
     <div class="calendar-legend"><span>Свободно</span><span>Запись</span><span>Завершено</span></div>
+    <div id="calendar-grid" class="admin-calendar-grid"></div>
     <div id="calendar-list">Загружаем календарь…</div>
     <p id="calendar-result" role="status"></p>
   </section>
@@ -705,7 +706,34 @@
       to: nextYear+"-"+String(nextMonth).padStart(2,"0")+"-01T00:00:00+03:00"
     };
   }
-  function fmt(value) { return new Date(value).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+  let calendarSlotsCache = [];
+  let calendarSelectedDay = "";
+  function fmt(value) { return new Date(value).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+  function renderAdminCalendar(slots) {
+    const root=$("calendar-grid");
+    if(!root)return;
+    const [year,month]=monthInput.value.split("-").map(Number);
+    const first=new Date(year,month-1,1);
+    const offset=(first.getDay()+6)%7;
+    const days=new Date(year,month,0).getDate();
+    const grouped={};
+    slots.forEach(slot=>{
+      const key=new Date(slot.starts_at).toLocaleDateString("en-CA",{timeZone:"Europe/Moscow"});
+      (grouped[key] ||= []).push(slot);
+    });
+    let out=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(x=>'<span class="admin-calendar-weekday">'+x+'</span>').join("");
+    for(let i=0;i<offset;i++)out+='<span class="admin-calendar-empty"></span>';
+    for(let day=1;day<=days;day++){
+      const key=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+      const items=grouped[key]||[];
+      const booked=items.filter(x=>x.appointment && ["pending","confirmed"].includes(x.appointment.status)).length;
+      const free=items.filter(x=>!x.appointment && x.is_available).length;
+      const done=items.filter(x=>x.appointment && x.appointment.status==="completed").length;
+      const cls=items.length?"has-items":"no-items";
+      out+='<button type="button" class="admin-calendar-day '+cls+(calendarSelectedDay===key?" selected":"")+'" data-calendar-day="'+key+'"><b>'+day+'</b><small>'+ (booked?booked+" зап.":free?free+" своб.":done?done+" заверш.":"—") +'</small></button>';
+    }
+    root.innerHTML=out;
+  }
 
   async function loadCalendar() {
     $("calendar-list").textContent = "Загружаем календарь…";
@@ -713,7 +741,11 @@
       const range = monthRange(monthInput.value);
       const data = await api("/api/admin/calendar/slots?date_from="+encodeURIComponent(range.from)+"&date_to="+encodeURIComponent(range.to));
       const slots = data.slots || [];
-      $("calendar-list").innerHTML = slots.length ? slots.map(s => {
+      calendarSlotsCache=slots;
+      if(calendarSelectedDay && !calendarSelectedDay.startsWith(monthInput.value))calendarSelectedDay="";
+      renderAdminCalendar(slots);
+      const visibleSlots=calendarSelectedDay ? slots.filter(s=>new Date(s.starts_at).toLocaleDateString("en-CA",{timeZone:"Europe/Moscow"})===calendarSelectedDay) : slots;
+      $("calendar-list").innerHTML = visibleSlots.length ? visibleSlots.map(s => {
         const a = s.appointment;
         const client = a ? [a.first_name,a.last_name].filter(Boolean).join(" ") || (a.username ? "@"+a.username : "Клиент") : "";
         const status = a ? a.status : (s.is_available ? "Свободно" : "Закрыто");
@@ -724,7 +756,7 @@
           (a.status==="completed" && a.actual_paid_rub === null ? '<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>' : (a.actual_paid_rub !== null ? '<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>' : ''))+
           '</div>'
         ) : (s.is_available ? '<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>' : "");
-        return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a ? a.status : (s.is_available?"free":"closed"))+'">'+status+'</span>'+(a ? '<b>'+esc(client)+'</b><small>'+esc(a.service_names || '')+'</small><small>Telegram ID: '+a.telegram_id+'</small>' : '')+'</div>'+actions+'</article>';
+        return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a ? a.status : (s.is_available?"free":"closed"))+'">'+status+'</span>'+(a ? '<b>'+esc(client)+'</b><small>'+esc(a.service_names || '')+'</small><small>Telegram ID: '+a.telegram_id+'</small>' : '')+'</div>'+actions+'</article>';
       }).join("") : '<p class="muted">В этом месяце пока нет окон и записей.</p>';
     } catch(e) { $("calendar-list").textContent = "Не удалось загрузить календарь: "+e.message; }
   }
@@ -732,8 +764,8 @@
   $("slot-create").addEventListener("click", async () => {
     const day = $("slot-date").value, start = $("slot-start").value, end = $("slot-end").value;
     if (!day || !start || !end || end <= start) { $("slot-result").textContent="Проверь дату и время окна."; return; }
-    const startDate = new Date(day+"T"+start);
-    const endDate = new Date(day+"T"+end);
+    const startDate = new Date(day+"T"+start+":00+03:00");
+    const endDate = new Date(day+"T"+end+":00+03:00");
     $("slot-result").textContent="Создаём окно…";
     try {
       await api("/api/admin/calendar/slots",{method:"POST",body:JSON.stringify({starts_at:startDate.toISOString(),ends_at:endDate.toISOString()})});
@@ -743,6 +775,20 @@
     } catch(e) { $("slot-result").textContent=e.message; }
   });
 
+  $("calendar-grid").addEventListener("click",event=>{
+    const button=event.target.closest("[data-calendar-day]");
+    if(!button)return;
+    calendarSelectedDay=calendarSelectedDay===button.dataset.calendarDay?"":button.dataset.calendarDay;
+    renderAdminCalendar(calendarSlotsCache);
+    const slots=calendarSelectedDay?calendarSlotsCache.filter(s=>new Date(s.starts_at).toLocaleDateString("en-CA",{timeZone:"Europe/Moscow"})===calendarSelectedDay):calendarSlotsCache;
+    $("calendar-list").innerHTML=slots.length?slots.map(s=>{
+      const a=s.appointment;
+      const client=a?[a.first_name,a.last_name].filter(Boolean).join(" ")||(a.username?"@"+a.username:"Клиент"):"";
+      const status=a?a.status:(s.is_available?"Свободно":"Закрыто");
+      const actions=a?'<div class="calendar-actions">'+(a.status==="pending"?'<button class="small" data-status="'+a.id+'" data-value="confirmed">Подтвердить</button>':'')+(['pending','confirmed'].includes(a.status)?'<button class="small" data-reschedule="'+a.id+'">Перенести</button><button class="small" data-status="'+a.id+'" data-value="completed">Посещение состоялось</button><button class="small danger" data-status="'+a.id+'" data-value="no_show">Не пришёл</button><button class="small secondary" data-status="'+a.id+'" data-value="cancelled">Отменить</button>':'')+(a.status==="completed"&&a.actual_paid_rub===null?'<div class="payment-inline"><input type="number" min="0" step="1" placeholder="Фактическая оплата ₽" id="pay-'+a.id+'"><button class="small" data-payment="'+a.id+'">Сохранить оплату</button></div>':(a.actual_paid_rub!==null?'<small class="paid-label">Оплачено: '+a.actual_paid_rub+' ₽</small>':''))+'</div>' : (s.is_available?'<button class="small danger" data-delete-slot="'+s.id+'">Удалить окно</button>':"");
+      return '<article class="calendar-row"><div class="calendar-time"><b>'+fmt(s.starts_at)+'</b><small>до '+new Date(s.ends_at).toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"})+'</small></div><div class="calendar-detail"><span class="calendar-status '+(a?a.status:(s.is_available?"free":"closed"))+'">'+status+'</span>'+(a?'<b>'+esc(client)+'</b><small>'+esc(a.service_names||"")+'</small><small>Telegram ID: '+a.telegram_id+'</small>':'')+'</div>'+actions+'</article>';
+    }).join(""):'<p class="muted">На выбранную дату нет окон и записей.</p>';
+  });
   $("calendar-list").addEventListener("click", async event => {
     const statusButton = event.target.closest("[data-status]");
     const deleteButton = event.target.closest("[data-delete-slot]");
@@ -777,9 +823,9 @@
       }
     } catch(e) { $("calendar-result").textContent=e.message; }
   });
-  $("calendar-prev").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()-1);monthInput.value=monthValue(d);loadCalendar();});
-  $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);loadCalendar();});
-  monthInput.addEventListener("change",loadCalendar);
+  $("calendar-prev").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()-1);monthInput.value=monthValue(d);calendarSelectedDay="";loadCalendar();});
+  $("calendar-next").addEventListener("click",()=>{const d=new Date(monthInput.value+"-01T12:00:00");d.setMonth(d.getMonth()+1);monthInput.value=monthValue(d);calendarSelectedDay="";loadCalendar();});
+  monthInput.addEventListener("change",()=>{calendarSelectedDay="";loadCalendar();});
 
   loadAnalytics();\n  loadExpenses();\n  loadPrizes(); loadSpins();
   loadCalendar();
@@ -787,3 +833,14 @@
 </script>
 </body>
 </html>
+<style>
+.admin-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.admin-calendar-weekday{text-align:center;color:#cbb6df;font-size:11px;font-weight:700;padding:4px 0}
+.admin-calendar-empty{min-height:54px}
+.admin-calendar-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:54px;padding:5px 2px;border:1px solid rgba(197,151,240,.2);border-radius:11px;background:rgba(38,23,55,.65);color:#f6eaff}
+.admin-calendar-day.has-items{border-color:rgba(201,147,255,.55);box-shadow:inset 0 0 12px rgba(175,106,237,.12)}
+.admin-calendar-day.selected{background:linear-gradient(145deg,#8c50b8,#542d7a);outline:2px solid #e8caff}
+.admin-calendar-day small{font-size:9px;color:#d9c3ed;white-space:nowrap}
+.admin-calendar-day.no-items{opacity:.62}
+@media(max-width:600px){.admin-calendar-grid{gap:4px}.admin-calendar-day,.admin-calendar-empty{min-height:43px}.admin-calendar-day small{font-size:8px}}
+</style>
