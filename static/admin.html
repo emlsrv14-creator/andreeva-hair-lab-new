@@ -137,6 +137,13 @@
   </section>
 
 
+  <section class="admin-status">
+    <div class="section-heading"><h2>Длительность процедур</h2><button id="services-duration-refresh" type="button" class="secondary">Обновить</button></div>
+    <p class="muted">Здесь задаётся стандартное время услуги. Для отдельной записи его можно изменить прямо в календаре.</p>
+    <div id="service-duration-list"><p class="muted">Загружаем услуги…</p></div>
+    <p id="service-duration-result" role="status"></p>
+  </section>
+
   <section class="admin-status calendar-panel">
     <div class="section-heading">
       <h2>Календарь записей</h2>
@@ -696,6 +703,40 @@
   const monthValue = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
   monthInput.value = monthValue(today);
   slotDate.value = today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
+
+  async function loadServiceDurations() {
+    const root=$("service-duration-list");
+    root.textContent="Загружаем услуги…";
+    try {
+      const data=await api("/api/admin/services");
+      const items=data.services||[];
+      root.innerHTML=items.length?items.map(service=>
+        '<article class="calendar-row"><div class="calendar-detail"><b>'+esc(service.name)+'</b><small>'+esc(service.description||"")+'</small></div>'+
+        '<div class="calendar-actions"><label>Минуты <input type="number" min="15" max="1440" step="5" id="service-duration-'+service.id+'" value="'+Number(service.duration_minutes)+'"></label>'+
+        '<button class="small" data-save-service-duration="'+service.id+'">Сохранить</button></div></article>'
+      ).join(""):'<p class="muted">Каталог услуг пока пуст. После добавления услуг здесь можно будет менять стандартную длительность.</p>';
+    } catch(error) { root.textContent="Не удалось загрузить услуги: "+error.message; }
+  }
+
+  $("service-duration-refresh").addEventListener("click",loadServiceDurations);
+  $("service-duration-list").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-save-service-duration]");
+    if(!button)return;
+    const id=button.dataset.saveServiceDuration;
+    const minutes=Number($("service-duration-"+id).value);
+    if(!Number.isInteger(minutes)||minutes<15||minutes>1440){
+      $("service-duration-result").textContent="Укажи длительность от 15 до 1440 минут.";
+      return;
+    }
+    try {
+      const data=await api("/api/admin/services");
+      const service=(data.services||[]).find(item=>String(item.id)===String(id));
+      if(!service)throw new Error("Услуга не найдена. Обнови список.");
+      await api("/api/admin/services/"+id,{method:"PUT",body:JSON.stringify({...service,duration_minutes:minutes})});
+      $("service-duration-result").textContent="Стандартное время «"+service.name+"» сохранено: "+minutes+" мин.";
+      await loadServiceDurations();
+    } catch(error) { $("service-duration-result").textContent=error.message; }
+  });
 
   function monthRange(value) {
     const [y,m] = value.split("-").map(Number);
