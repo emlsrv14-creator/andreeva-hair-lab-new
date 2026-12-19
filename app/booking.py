@@ -25,7 +25,7 @@ async def available_dates(month: str = Query(pattern=r"^\d{4}-\d{2}$"), service_
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid month")
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             duration = 0
             if service_ids:
@@ -65,7 +65,7 @@ async def available_slots(
     day: date = Query(alias="date"),
     service_ids: list[int] = Query(default=[]),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             duration = 0
             if service_ids:
@@ -118,7 +118,7 @@ async def create_appointment(payload: AppointmentCreate, auth: dict = Depends(re
         raise HTTPException(status_code=422, detail="Duplicate service IDs are not allowed")
 
     user = auth["user"]
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
