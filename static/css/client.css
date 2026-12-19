@@ -843,3 +843,30 @@ body.client-page{
 }
 /* Remove the decorative spoke overlay; keep clean, uninterrupted prize wedges. */
 .wheel-disc.has-sectors:after { background: none !important; mix-blend-mode: normal !important; }
+
+
+/* Final viewport fit: compact wheel above the fixed navigation on iPhone. */
+@media (max-width: 600px) {
+  .wheel-brand-panel { margin-top: 0 !important; padding: 5px 8px 4px !important; }
+  .wheel-brand-panel .wheel-brand {
+    font-size: clamp(12px, 3.2vw, 16px) !important;
+    letter-spacing: .12em !important;
+  }
+  .garland { height: 18px !important; margin-bottom: 0 !important; }
+  .brand-ornament { font-size: 11px !important; line-height: 1 !important; }
+  #wheel-view h2 { font-size: 25px !important; margin: 1px 0 2px !important; }
+  #wheel-view > .muted { font-size: 12px !important; line-height: 1.22 !important; }
+  .wheel-quick-actions { margin-top: 6px !important; }
+  .wheel-quick-actions .secondary-wheel-button { min-height: 42px !important; padding: 7px 5px !important; }
+  .wheel-stage {
+    width: min(62vw, 250px) !important;
+    margin: 5px auto 3px !important;
+    padding: 2px 0 3px !important;
+  }
+  .wheel-disc { width: 100% !important; }
+  .wheel-pointer { border-left-width: 12px !important; border-right-width: 12px !important; border-top-width: 23px !important; }
+  #spin-button { min-height: 44px !important; margin: 2px auto 4px !important; }
+  #wheel-result { font-size: 12px !important; }
+}
+/* Remove the pseudo-element that paints the thin radial spoke lines. */
+.wheel-disc.has-sectors:after { content: none !important; display: none !important; }
