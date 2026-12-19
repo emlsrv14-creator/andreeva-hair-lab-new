@@ -17,7 +17,7 @@ class AppointmentCreate(BaseModel):
 
 
 @router.get("/dates")
-async def available_dates(month: str = Query(pattern=r"^\\d{4}-\\d{2}$"), service_ids: list[int] = Query(default=[])):
+async def available_dates(month: str = Query(pattern=r"^\d{4}-\d{2}$"), service_ids: list[int] = Query(default=[])):
     try:
         year, month_number = map(int, month.split("-"))
         first_day = date(year, month_number, 1)
