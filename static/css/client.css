@@ -811,3 +811,35 @@ body.client-page{
   box-shadow:inset 0 1px 6px rgba(255,255,255,.32),0 0 10px rgba(244,151,232,.4),0 0 22px rgba(166,91,255,.3)!important;
  }
 }
+
+
+/* Compact wheel layout for phone-height screens. */
+@media (max-width: 600px) {
+  .client-page { padding-top: 8px !important; }
+  .app-shell { padding-top: 0 !important; }
+  #wheel-view { padding-top: 0 !important; }
+  .garland { height: 23px !important; margin: 0 auto 2px !important; }
+  .wheel-brand-panel {
+    margin: 2px auto 5px !important;
+    padding: 8px 10px 7px !important;
+    border-radius: 15px !important;
+  }
+  .wheel-brand-panel .wheel-brand {
+    font-size: clamp(14px, 3.9vw, 19px) !important;
+    letter-spacing: .15em !important;
+  }
+  .brand-ornament { font-size: 13px !important; margin: 0 auto !important; }
+  #wheel-view h2 { margin: 3px 0 3px !important; }
+  #wheel-view > .muted { line-height: 1.3 !important; }
+  .wheel-quick-actions { margin: 8px auto 0 !important; }
+  .wheel-stage {
+    width: min(76vw, 320px) !important;
+    margin: 9px auto 7px !important;
+    padding: 4px 0 6px !important;
+  }
+  .wheel-disc { width: 100% !important; margin-bottom: 0 !important; }
+  #spin-button { margin: 4px auto 7px !important; min-height: 48px !important; }
+  #wheel-result { margin: 2px auto 0 !important; }
+}
+/* Remove the decorative spoke overlay; keep clean, uninterrupted prize wedges. */
+.wheel-disc.has-sectors:after { background: none !important; mix-blend-mode: normal !important; }
