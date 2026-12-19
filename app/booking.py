@@ -27,6 +27,16 @@ async def available_dates(month: str = Query(pattern=r"^\d{4}-\d{2}$")):
 
     async with await get_connection() as conn:
         async with conn.cursor() as cur:
+            duration = 0
+            if service_ids:
+                await cur.execute(
+                    "SELECT COALESCE(SUM(duration_minutes), 0) AS total, COUNT(*) AS count FROM services WHERE id = ANY(%s) AND is_active = TRUE",
+                    (service_ids,),
+                )
+                service_info = await cur.fetchone()
+                if service_info["count"] != len(set(service_ids)):
+                    raise HTTPException(status_code=422, detail="One or more selected services are unavailable")
+                duration = service_info["total"]
             await cur.execute(
                 """
                 SELECT DISTINCT (s.starts_at AT TIME ZONE 'Europe/Moscow')::date AS booking_date
@@ -35,14 +45,16 @@ async def available_dates(month: str = Query(pattern=r"^\d{4}-\d{2}$")):
                   AND s.starts_at >= (%s::date::timestamp AT TIME ZONE 'Europe/Moscow')
                   AND s.starts_at < (%s::date::timestamp AT TIME ZONE 'Europe/Moscow')
                   AND s.starts_at > now()
+                  AND (%s = 0 OR s.ends_at >= s.starts_at + (%s * interval '1 minute'))
                   AND NOT EXISTS (
                     SELECT 1 FROM appointments a
-                    WHERE a.starts_at < s.ends_at AND a.ends_at > s.starts_at
+                    WHERE a.starts_at < CASE WHEN %s > 0 THEN s.starts_at + (%s * interval '1 minute') ELSE s.ends_at END
+                      AND a.ends_at > s.starts_at
                       AND a.status IN ('pending','confirmed')
                   )
                 ORDER BY booking_date
                 """,
-                (first_day, next_month),
+                (first_day, next_month, duration, duration, duration, duration),
             )
             rows = await cur.fetchall()
     return {"dates": [row["booking_date"].isoformat() for row in rows]}
