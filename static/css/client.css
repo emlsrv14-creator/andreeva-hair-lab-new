@@ -960,3 +960,58 @@ body.client-page{
   .wheel-center.spin-center-button:disabled { opacity: .8 !important; cursor: wait !important; }
   #wheel-result { margin-top: -12px !important; font-size: 11px !important; }
 }
+
+
+/* Repair central spin button sizing and place quick actions beneath the wheel. */
+@media (max-width: 600px) {
+  .wheel-stage {
+    width: min(82vw, 350px) !important;
+    margin: 0 auto 2px !important;
+    padding: 0 !important;
+    transform: translateY(-10px) !important;
+  }
+  .wheel-disc { position: relative !important; }
+  #wheel-disc #spin-button.wheel-center.spin-center-button {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%,-50%) !important;
+    width: 29% !important;
+    height: 29% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 3px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+  }
+  .wheel-quick-actions {
+    position: relative !important;
+    z-index: 3 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 9px !important;
+    width: min(94%, 420px) !important;
+    margin: 2px auto 8px !important;
+    transform: none !important;
+  }
+  .wheel-quick-actions .secondary-wheel-button {
+    width: 100% !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 8px 7px !important;
+    font-size: clamp(10px,2.8vw,13px) !important;
+    line-height: 1.15 !important;
+  }
+  #wheel-result { margin: 2px auto 8px !important; }
+}
