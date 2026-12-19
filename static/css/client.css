@@ -1128,3 +1128,75 @@ body.client-page{
     line-height: 1.1 !important;
   }
 }
+
+
+/* Reference-matched prizes screen: welcome, compact wheel, full-width spin and stacked actions. */
+@media (max-width: 600px) {
+  #wheel-view { padding: 5px 0 12px !important; }
+  #wheel-view .garland { width: 94% !important; height: 28px !important; margin: 4px auto 8px !important; }
+  #wheel-view .wheel-brand-panel { width: min(74%, 300px) !important; margin: 0 auto 4px !important; padding: 5px 8px !important; }
+  #wheel-view .wheel-brand { font-family: Arial,sans-serif !important; font-size: clamp(14px,4vw,18px) !important; letter-spacing: .12em !important; font-weight: 500 !important; }
+  #wheel-view .brand-ornament { margin: 0 auto 4px !important; font-size: 13px !important; }
+  #wheel-view .wheel-welcome {
+    display: block !important;
+    max-width: 92% !important;
+    margin: 8px auto 12px !important;
+    color: #fff7ff !important;
+    font: 600 clamp(13px,3.8vw,16px)/1.55 Georgia,serif !important;
+    text-align: center !important;
+    text-shadow: 0 0 6px rgba(255,230,255,.9),0 0 14px rgba(194,130,255,.65) !important;
+  }
+  #wheel-view .wheel-stage {
+    width: min(76vw, 300px) !important;
+    margin: 0 auto 10px !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+  #wheel-view .wheel-pointer { border-left-width: 11px !important; border-right-width: 11px !important; border-top-width: 22px !important; }
+  #wheel-view .wheel-disc {
+    width: 100% !important;
+    margin: 0 auto !important;
+    border-width: 5px !important;
+  }
+  #wheel-view .wheel-center.reference-wheel-hub {
+    position: absolute !important;
+    left: 50% !important; top: 50% !important;
+    transform: translate(-50%,-50%) !important;
+    width: 14% !important; height: 14% !important;
+    min-width: 0 !important; margin: 0 !important;
+    display: grid !important; place-items: center !important;
+    border: 2px solid #f5eaff !important;
+    background: radial-gradient(circle,#e6c9ff,#ad7be3 75%) !important;
+    color: #fff !important; font-size: 15px !important;
+    box-shadow: 0 0 12px rgba(222,170,255,.85) !important;
+  }
+  #wheel-view .reference-spin-button {
+    display: flex !important;
+    width: min(86%, 340px) !important;
+    min-height: 47px !important;
+    margin: 12px auto 8px !important;
+    align-items: center !important; justify-content: center !important;
+    border: 2px solid #f3a5ec !important;
+    border-radius: 24px !important;
+    color: #fff !important;
+    background: linear-gradient(110deg,rgba(170,91,163,.9),rgba(99,55,132,.95)) !important;
+    box-shadow: 0 0 10px #e58bdf,0 0 24px rgba(216,112,231,.45),inset 0 0 12px rgba(255,255,255,.12) !important;
+    font-size: 15px !important; font-weight: 750 !important;
+  }
+  #wheel-view .reference-spin-button:disabled { opacity: .7 !important; }
+  #wheel-view .wheel-one-account {
+    margin: 8px auto 12px !important; text-align: center !important;
+    color: rgba(245,224,255,.82) !important; font-size: 11px !important;
+  }
+  #wheel-view .wheel-quick-actions {
+    display: flex !important; flex-direction: column !important;
+    width: min(86%, 340px) !important; gap: 9px !important;
+    margin: 12px auto 8px !important; transform: none !important;
+  }
+  #wheel-view .wheel-quick-actions .secondary-wheel-button {
+    width: 100% !important; min-height: 44px !important;
+    border-radius: 22px !important; font-size: 13px !important;
+  }
+  #wheel-view #wheel-result { margin: 5px auto 8px !important; }
+  .bottom-nav { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+}
