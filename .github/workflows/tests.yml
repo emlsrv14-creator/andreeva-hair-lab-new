@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/client-booking-flow
+      - feature/dark-luxury-miniapp
   pull_request:
     branches:
       - feature/client-booking-flow
