@@ -1096,3 +1096,35 @@ body.client-page{
     text-shadow: 0 1px 3px rgba(20,5,35,.95), 0 0 8px rgba(228,176,255,.72), 0 0 16px rgba(174,108,255,.45) !important;
   }
 }
+
+
+/* Fit the complete wheel and both action buttons above the bottom navigation. */
+@media (max-width: 600px) {
+  #wheel-view h2 {
+    font-size: clamp(21px, 5.5vw, 25px) !important;
+    line-height: 1.12 !important;
+    margin: 4px auto 5px !important;
+  }
+  #wheel-view .wheel-stage {
+    width: min(72vw, 305px) !important;
+    margin: 5px auto 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+  #wheel-view .wheel-disc {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+  }
+  #wheel-view .wheel-quick-actions {
+    width: min(86%, 340px) !important;
+    margin: 9px auto 12px !important;
+    transform: none !important;
+    gap: 7px !important;
+  }
+  #wheel-view .wheel-quick-actions .secondary-wheel-button {
+    min-height: 39px !important;
+    padding: 6px 4px !important;
+    font-size: clamp(9px, 2.3vw, 11px) !important;
+    line-height: 1.1 !important;
+  }
+}
