@@ -870,3 +870,33 @@ body.client-page{
 }
 /* Remove the pseudo-element that paints the thin radial spoke lines. */
 .wheel-disc.has-sectors:after { content: none !important; display: none !important; }
+
+
+/* More lively full-screen floating decorations and higher wheel composition. */
+@media (max-width: 600px) {
+  .wheel-brand-panel { transform: translateY(-7px) !important; padding: 4px 7px 3px !important; }
+  .wheel-brand-panel .wheel-brand {
+    font-size: clamp(11px, 2.8vw, 14px) !important;
+    letter-spacing: .10em !important;
+  }
+  .garland { transform: translateY(-5px) !important; margin-bottom: -2px !important; }
+  .brand-ornament { transform: translateY(-7px) !important; margin-bottom: -3px !important; }
+  #wheel-view h2 { transform: translateY(-6px) !important; }
+  #wheel-view > .muted { transform: translateY(-6px) !important; }
+  .wheel-quick-actions { transform: translateY(-6px) !important; }
+  .wheel-stage { transform: translateY(-13px) !important; margin-bottom: -7px !important; }
+  #spin-button, #wheel-result { transform: translateY(-10px) !important; }
+}
+.christmas-overlay { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; overflow: hidden !important; z-index: 0 !important; pointer-events: none !important; }
+.christmas-item {
+  will-change: transform;
+  animation: ahlChristmasWander var(--dur, 42s) ease-in-out infinite alternate !important;
+  animation-delay: var(--delay, 0s) !important;
+}
+@keyframes ahlChristmasWander {
+  0% { transform: translate3d(0,0,0) rotate(-18deg) scale(.88); opacity: .28; }
+  22% { transform: translate3d(calc(var(--dx) * .32),calc(var(--dy) * .28),0) rotate(12deg) scale(1.08); opacity: .62; }
+  51% { transform: translate3d(calc(var(--dx) * -.24),calc(var(--dy) * .72),0) rotate(-9deg) scale(.94); opacity: .42; }
+  77% { transform: translate3d(calc(var(--dx) * .78),calc(var(--dy) * -.38),0) rotate(20deg) scale(1.12); opacity: .7; }
+  100% { transform: translate3d(var(--dx),var(--dy),0) rotate(-14deg) scale(.9); opacity: .35; }
+}
