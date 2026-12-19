@@ -45,7 +45,12 @@
       </div>
       <div class="booking-card">
         <h3>2. Дата</h3>
-        <input id="booking-date" type="date">
+        <div class="booking-calendar" id="booking-calendar">
+<div class="booking-calendar-head"><button type="button" id="booking-month-prev" aria-label="Предыдущий месяц">‹</button><strong id="booking-month-label">Загрузка…</strong><button type="button" id="booking-month-next" aria-label="Следующий месяц">›</button></div>
+<div class="booking-calendar-weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+<div class="booking-calendar-days" id="booking-calendar-days"><p class="muted">Загружаем доступные даты…</p></div>
+<p class="booking-calendar-hint" id="booking-calendar-hint">Выберите услугу, чтобы увидеть свободные дни.</p></div>
+<input id="booking-date" type="hidden">
       </div>
       <div class="booking-card">
         <h3>3. Свободное время</h3>
