@@ -37,7 +37,7 @@ async def create_slot(payload: SlotCreate, admin: dict = Depends(require_admin))
     if payload.starts_at <= datetime.now(payload.starts_at.tzinfo):
         raise HTTPException(status_code=422, detail="Cannot create a slot in the past")
 
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -72,7 +72,7 @@ async def list_slots(
 ):
     if date_from.tzinfo is None or date_to.tzinfo is None or date_to <= date_from:
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -111,7 +111,7 @@ async def list_slots(
 
 @router.delete("/calendar/slots/{slot_id}")
 async def delete_slot(slot_id: int, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT id FROM booking_slots WHERE id = %s FOR UPDATE", (slot_id,))
@@ -146,7 +146,7 @@ async def list_appointments(
         raise HTTPException(status_code=422, detail="Provide a valid timezone-aware date range")
     if status is not None and status not in allowed:
         raise HTTPException(status_code=422, detail="Invalid appointment status")
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
                 """
@@ -180,7 +180,7 @@ async def update_appointment_status(
     payload: AppointmentStatusUpdate,
     admin: dict = Depends(require_admin),
 ):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute(
@@ -220,7 +220,7 @@ class AppointmentReschedule(BaseModel):
 
 @router.patch("/appointments/{appointment_id}/reschedule")
 async def reschedule_appointment(appointment_id: int, payload: AppointmentReschedule, admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.transaction():
             async with conn.cursor() as cur:
                 await cur.execute("SELECT a.id, a.status, a.starts_at, a.ends_at, c.telegram_id FROM appointments a JOIN clients c ON c.id=a.client_id WHERE a.id=%s FOR UPDATE OF a", (appointment_id,))
@@ -249,7 +249,7 @@ async def reschedule_appointment(appointment_id: int, payload: AppointmentResche
 
 @router.get("/appointments/{appointment_id}/reschedule-slots")
 async def reschedule_slots(appointment_id: int, day: date = Query(alias="date"), admin: dict = Depends(require_admin)):
-    async with await get_connection() as conn:
+    async with get_connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute("SELECT starts_at, ends_at, status FROM appointments WHERE id=%s", (appointment_id,))
             appointment = await cur.fetchone()
