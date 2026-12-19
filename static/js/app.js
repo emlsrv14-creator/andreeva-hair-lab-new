@@ -278,7 +278,7 @@
     }
     spinning = true;
     spinButton.disabled = true;
-    spinButton.querySelector(".spin-center-label").innerHTML = "Колесо<br>вращается…";
+    spinButton.querySelector(".spin-center-label").textContent = "Колесо вращается…";
     wheelResult.textContent = "Определяем ваш приз…";
     try {
       if (!pendingSpinRequestId) pendingSpinRequestId = crypto.randomUUID();
@@ -330,7 +330,7 @@
     } finally {
       spinning = false;
       spinButton.disabled = false;
-      spinButton.querySelector(".spin-center-label").innerHTML = "Крутить<br>колесо!";
+      spinButton.querySelector(".spin-center-label").textContent = "Крутить колесо!";
     }
   }
 
