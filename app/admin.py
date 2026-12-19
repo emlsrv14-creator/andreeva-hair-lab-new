@@ -78,13 +78,14 @@ async def list_slots(
                 """
                 SELECT s.id, s.starts_at, s.ends_at, s.is_available,
                        a.id AS appointment_id, a.status AS appointment_status,
+                       a.starts_at AS appointment_starts_at, a.ends_at AS appointment_ends_at,
                        c.telegram_id, c.telegram_username, c.first_name, c.last_name,
                        (SELECT p.actual_amount_rub FROM payments p WHERE p.appointment_id=a.id) AS actual_paid_rub,
                        (SELECT string_agg(aps.service_name_snapshot, ', ' ORDER BY aps.service_name_snapshot)
                         FROM appointment_services aps WHERE aps.appointment_id=a.id) AS service_names
                 FROM booking_slots s
                 LEFT JOIN LATERAL (
-                    SELECT a0.id, a0.client_id, a0.status
+                    SELECT a0.id, a0.client_id, a0.status, a0.starts_at, a0.ends_at
                     FROM appointments a0
                     WHERE a0.slot_id = s.id
                     ORDER BY a0.created_at DESC
@@ -102,6 +103,7 @@ async def list_slots(
         "ends_at": r["ends_at"].isoformat(), "is_available": r["is_available"],
         "appointment": None if r["appointment_id"] is None else {
             "id": r["appointment_id"], "status": r["appointment_status"],
+            "starts_at": r["appointment_starts_at"].isoformat(), "ends_at": r["appointment_ends_at"].isoformat(),
             "telegram_id": r["telegram_id"], "username": r["telegram_username"],
             "first_name": r["first_name"], "last_name": r["last_name"],
             "actual_paid_rub": r["actual_paid_rub"], "service_names": r["service_names"] or ""
